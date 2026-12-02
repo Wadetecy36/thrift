@@ -252,8 +252,17 @@ export function CategoryShowcase({
         setDropdownOpen(false);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
   const scrollContainer = (el: HTMLDivElement | null, direction: -1 | 1, factor = 0.75) => {
@@ -269,32 +278,38 @@ export function CategoryShowcase({
     >
       {/* Top Horizontal Category Link Bar */}
       <div className="bg-brand-cream border-b border-brand-border">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-10 flex items-center gap-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[44px] flex items-center gap-2">
           {/* Categories Dropdown Trigger */}
           <div ref={dropdownRef} className="relative shrink-0">
             <button
               type="button"
               onClick={() => setDropdownOpen((o) => !o)}
               aria-expanded={dropdownOpen}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold text-brand-ink hover:text-brand-green hover:bg-brand-surface transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              aria-haspopup="menu"
+              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold text-brand-ink hover:text-brand-green hover:bg-brand-surface transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>Categories</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 text-brand-muted transition-transform duration-150 ${
                   dropdownOpen ? 'rotate-180' : ''
                 }`}
+                aria-hidden="true"
               />
             </button>
 
             {dropdownOpen && (
-              <div className="absolute left-0 top-full mt-1.5 w-60 rounded-xl bg-brand-surface border border-brand-border shadow-xl py-1.5 z-40">
+              <div
+                role="menu"
+                className="absolute left-0 top-full mt-1 w-64 rounded-xl bg-brand-surface border border-brand-border shadow-xl py-1.5 z-40"
+              >
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => {
                     onApplyFilter({ resetFirst: true });
                     setDropdownOpen(false);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-brand-ink hover:bg-brand-cream flex items-center justify-between cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-left text-xs font-semibold text-brand-ink hover:bg-brand-cream flex items-center justify-between cursor-pointer"
                 >
                   <span>All Thrift Finds</span>
                   <span className="text-brand-muted text-[11px] font-medium">Reset</span>
@@ -304,11 +319,12 @@ export function CategoryShowcase({
                   <button
                     key={cat}
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       onApplyFilter({ resetFirst: true, category: cat });
                       setDropdownOpen(false);
                     }}
-                    className={`w-full px-3.5 py-1.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                    className={`w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
                       currentState.category === cat
                         ? 'bg-brand-green-soft/60 text-brand-green font-semibold'
                         : 'text-brand-ink hover:bg-brand-cream'
@@ -329,7 +345,7 @@ export function CategoryShowcase({
           {/* Scrollable Horizontal Category Links */}
           <div
             ref={navScrollRef}
-            className="flex-1 flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth"
+            className="flex-1 flex items-center gap-3 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth"
           >
             {TOP_NAV_ITEMS.map((item) => {
               const active = item.isActive(currentState);
@@ -337,8 +353,9 @@ export function CategoryShowcase({
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onApplyFilter(item.patch)}
-                  className={`py-2.5 text-xs whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-0 py-2.5 text-xs whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                     active
                       ? 'border-brand-green text-brand-green font-semibold'
                       : 'border-transparent text-brand-muted hover:text-brand-ink font-medium'
@@ -351,12 +368,12 @@ export function CategoryShowcase({
           </div>
 
           {/* Right Bar Scroll Arrows */}
-          <div className="flex items-center gap-0.5 shrink-0 pl-1">
+          <div className="hidden sm:flex items-center gap-0.5 shrink-0 pl-1">
             <button
               type="button"
               onClick={() => scrollContainer(navScrollRef.current, -1, 0.55)}
               aria-label="Scroll category bar left"
-              className="p-1 rounded hover:bg-brand-stone text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
+              className="p-1.5 rounded hover:bg-brand-stone text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -364,7 +381,7 @@ export function CategoryShowcase({
               type="button"
               onClick={() => scrollContainer(navScrollRef.current, 1, 0.55)}
               aria-label="Scroll category bar right"
-              className="p-1 rounded hover:bg-brand-stone text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
+              className="p-1.5 rounded hover:bg-brand-stone text-brand-muted hover:text-brand-ink transition-colors cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -380,7 +397,7 @@ export function CategoryShowcase({
             type="button"
             onClick={() => scrollContainer(gridScrollRef.current, -1, 0.72)}
             aria-label="Previous categories"
-            className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-brand-surface hover:border-brand-green text-brand-ink border border-brand-border shadow-sm absolute left-3 top-1/2 -translate-y-1/2 z-10 transition-colors cursor-pointer"
+            className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-brand-surface hover:border-brand-green text-brand-ink border border-brand-border shadow-sm absolute left-2 top-1/2 -translate-y-1/2 z-10 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -390,7 +407,7 @@ export function CategoryShowcase({
             type="button"
             onClick={() => scrollContainer(gridScrollRef.current, 1, 0.72)}
             aria-label="Next categories"
-            className="hidden sm:flex items-center justify-center w-8 h-8 rounded-full bg-brand-surface hover:border-brand-green text-brand-ink border border-brand-border shadow-sm absolute right-3 top-1/2 -translate-y-1/2 z-10 transition-colors cursor-pointer"
+            className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-brand-surface hover:border-brand-green text-brand-ink border border-brand-border shadow-sm absolute right-2 top-1/2 -translate-y-1/2 z-10 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -398,7 +415,7 @@ export function CategoryShowcase({
           {/* 2-Row Scrollable Circular Grid */}
           <div
             ref={gridScrollRef}
-            className="grid grid-rows-2 grid-flow-col auto-cols-[calc((100%-2.25rem)/4)] sm:auto-cols-[calc((100%-5rem)/6)] lg:auto-cols-[calc((100%-7rem)/8)] gap-x-3 sm:gap-x-4 gap-y-4 sm:gap-y-5 overflow-x-auto no-scrollbar scroll-smooth sm:px-6"
+            className="grid grid-rows-2 grid-flow-col auto-cols-[calc((100%-2.25rem)/4)] sm:auto-cols-[calc((100%-5rem)/6)] lg:auto-cols-[calc((100%-7rem)/8)] gap-x-3 sm:gap-x-4 gap-y-4 sm:gap-y-5 overflow-x-auto no-scrollbar scroll-smooth sm:px-8"
           >
             {SHOWCASE_TILES.map((tile) => {
               const active = tile.isActive(currentState);
@@ -407,8 +424,9 @@ export function CategoryShowcase({
                 <button
                   key={tile.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => onApplyFilter(tile.patch)}
-                  className="group flex flex-col items-center text-center cursor-pointer focus:outline-none"
+                  className="group flex flex-col items-center text-center cursor-pointer rounded-xl p-1"
                 >
                   <div
                     className={`w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-full overflow-hidden bg-brand-stone transition-all duration-200 flex items-center justify-center ${
@@ -420,7 +438,7 @@ export function CategoryShowcase({
                     {!imgFailed ? (
                       <img
                         src={tile.imageUrl}
-                        alt={tile.label}
+                        alt=""
                         loading="eager"
                         decoding="async"
                         referrerPolicy="no-referrer"

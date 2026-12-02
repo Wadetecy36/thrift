@@ -85,7 +85,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Ama Kwarteng"
-                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
               />
             </div>
           )}
@@ -100,7 +100,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
             />
           </div>
 
@@ -116,11 +116,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="024 555 0192"
-                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink tabular-nums"
+                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink tabular-nums"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="auth-loc" className="block text-xs font-semibold text-brand-ink mb-1">
                     Location
@@ -129,7 +129,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     id="auth-loc"
                     value={location}
                     onChange={(e) => setLocation(e.target.value as GhanaLocation)}
-                    className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                    className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
                   >
                     {GHANA_LOCATIONS.map((loc) => (
                       <option key={loc} value={loc}>
@@ -148,18 +148,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                     value={shopName}
                     onChange={(e) => setShopName(e.target.value)}
                     placeholder="My Closet"
-                    className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                    className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
                   />
                 </div>
               </div>
             </>
           )}
 
-          {error && <p className="text-xs text-[#C63D2F]">{error}</p>}
+          {error && (
+            <p role="alert" className="text-xs font-medium text-brand-orange">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
-            className="w-full py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
           >
             {mode === 'login' ? 'Continue (Demo Sign In)' : 'Create Demo Profile'}
           </button>
@@ -167,7 +171,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <button
             type="button"
             onClick={handleQuickDemo}
-            className="w-full py-2 rounded-lg border border-brand-border bg-brand-cream hover:border-brand-green text-xs font-semibold text-brand-ink transition-colors cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 rounded-lg border border-brand-border bg-brand-cream hover:border-brand-green text-xs font-semibold text-brand-ink transition-colors cursor-pointer"
           >
             Quick sign in as Ama Kwarteng (Demo)
           </button>

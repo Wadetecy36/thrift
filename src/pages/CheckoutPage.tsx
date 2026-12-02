@@ -232,10 +232,15 @@ export function CheckoutPage() {
                   type="text"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
+                  aria-invalid={Boolean(errors.customerName)}
                   placeholder="e.g. Akua Mensah"
-                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                  className="w-full min-h-[44px] rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
                 />
-                {errors.customerName && <p className="text-xs text-[#C63D2F] mt-1">{errors.customerName}</p>}
+                {errors.customerName && (
+                  <p role="alert" className="text-xs text-brand-danger mt-1">
+                    {errors.customerName}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -247,20 +252,26 @@ export function CheckoutPage() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  aria-invalid={Boolean(errors.phone)}
                   placeholder="e.g. 024 123 4567"
-                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink tabular-nums"
+                  className="w-full min-h-[44px] rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink tabular-nums"
                 />
-                {errors.phone && <p className="text-xs text-[#C63D2F] mt-1">{errors.phone}</p>}
+                {errors.phone && (
+                  <p role="alert" className="text-xs text-brand-danger mt-1">
+                    {errors.phone}
+                  </p>
+                )}
               </div>
             </div>
 
             <div>
               <span className="block text-xs font-semibold text-brand-ink mb-2">Delivery method</span>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
+                  aria-pressed={fulfillmentMode === 'delivery'}
                   onClick={() => setFulfillmentMode('delivery')}
-                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  className={`min-h-[56px] p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     fulfillmentMode === 'delivery'
                       ? 'border-brand-green bg-brand-green-soft'
                       : 'border-brand-border bg-brand-cream'
@@ -273,8 +284,9 @@ export function CheckoutPage() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={fulfillmentMode === 'pickup'}
                   onClick={() => setFulfillmentMode('pickup')}
-                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  className={`min-h-[56px] p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     fulfillmentMode === 'pickup'
                       ? 'border-brand-green bg-brand-green-soft'
                       : 'border-brand-border bg-brand-cream'
@@ -314,11 +326,14 @@ export function CheckoutPage() {
                   type="text"
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
+                  aria-invalid={Boolean(errors.deliveryAddress)}
                   placeholder="e.g. Near Madina Market, White Gate"
-                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                  className="w-full min-h-[44px] rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
                 />
                 {errors.deliveryAddress && (
-                  <p className="text-xs text-[#C63D2F] mt-1">{errors.deliveryAddress}</p>
+                  <p role="alert" className="text-xs text-brand-danger mt-1">
+                    {errors.deliveryAddress}
+                  </p>
                 )}
               </div>
             </div>
@@ -333,31 +348,32 @@ export function CheckoutPage() {
                 value={deliveryInstructions}
                 onChange={(e) => setDeliveryInstructions(e.target.value)}
                 placeholder="Call when at the gate, or preferred delivery time..."
-                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2 text-sm text-brand-ink"
+                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2 text-base sm:text-sm text-brand-ink"
               />
             </div>
 
             {fulfillmentMode === 'delivery' && selectedAddressId === 'custom' && (
               <div className="rounded-lg bg-brand-cream border border-brand-border p-3 space-y-2.5">
-                <label className="flex items-center gap-2 text-xs font-semibold text-brand-ink cursor-pointer">
+                <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2.5 text-xs font-semibold text-brand-ink cursor-pointer">
                   <input
                     type="checkbox"
                     checked={saveToProfile}
                     onChange={(e) => setSaveToProfile(e.target.checked)}
-                    className="accent-brand-green w-4 h-4 rounded"
+                    className="accent-brand-green w-5 h-5 sm:w-4 sm:h-4 rounded"
                   />
                   <span>Save this address to my profile for faster checkout</span>
                 </label>
 
                 {saveToProfile && (
-                  <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:pl-6">
                     <span className="text-[11px] text-brand-muted mr-1">Label:</span>
                     {QUICK_LABELS.map((lbl) => (
                       <button
                         key={lbl}
                         type="button"
+                        aria-pressed={addressLabel === lbl}
                         onClick={() => setAddressLabel(lbl)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-[44px] sm:min-h-0 px-3 sm:px-2.5 py-2 sm:py-1 rounded-md text-xs sm:text-[11px] font-semibold transition-colors cursor-pointer ${
                           addressLabel === lbl
                             ? 'bg-brand-green text-white'
                             : 'bg-brand-surface border border-brand-border text-brand-ink hover:border-brand-green/50'
@@ -474,10 +490,21 @@ export function CheckoutPage() {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+            className="w-full min-h-[48px] py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white type-btn transition-colors cursor-pointer"
           >
             Confirm demo order · {formatCedi(total)}
           </button>
+          <p className="text-[11px] text-brand-muted text-center leading-relaxed">
+            By placing this demo order, you can review our{' '}
+            <Link to="/buyer-policy" className="text-brand-green font-semibold hover:underline">
+              Buyer Policy
+            </Link>{' '}
+            and{' '}
+            <Link to="/returns" className="text-brand-green font-semibold hover:underline">
+              Returns &amp; Refunds Policy
+            </Link>
+            .
+          </p>
         </aside>
       </form>
     </div>

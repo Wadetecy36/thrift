@@ -19,7 +19,7 @@ export type GhanaLocation =
   | 'Takoradi'
   | 'Cape Coast';
 
-export type Condition = 'NEW' | 'SLIGHTLY USED' | 'USED';
+export type Condition = 'New' | 'Slightly used' | 'Used';
 
 export type Gender = 'Women' | 'Men' | 'Unisex';
 
@@ -64,15 +64,13 @@ export interface Seller {
   joinedYear: number;
   bio: string;
   avatarColor: string;
-  responseTime: string;
-  rating: number;
-  completedSales: number;
 }
 
 export interface Product {
   id: string;
   title: string;
   description: string;
+  defects?: string;
   category: Category;
   gender: Gender;
   brand: string;
@@ -213,3 +211,40 @@ export interface Review {
   createdAt: string;
 }
 
+export type ReportReason =
+  | 'Counterfeit or prohibited item'
+  | 'Misleading condition or photos'
+  | 'Off-platform payment or scam attempt'
+  | 'Harassment or inappropriate behaviour'
+  | 'Other safety concern';
+
+export interface SafetyReport {
+  id: string;
+  targetType: 'listing' | 'seller' | 'message';
+  targetId: string;
+  targetLabel: string;
+  reason: ReportReason;
+  details: string;
+  createdAt: string;
+}
+
+export interface NotificationPreferences {
+  essentialTransactions: true;
+  offerUpdates: boolean;
+  orderUpdates: boolean;
+  marketingEmails: boolean;
+}
+
+export interface ConsentCategories {
+  necessary: true;
+  functional: boolean;
+  analytics: boolean;
+  marketing: boolean;
+}
+
+export interface ConsentState {
+  version: number;
+  decided: boolean;
+  updatedAt: string | null;
+  categories: ConsentCategories;
+}

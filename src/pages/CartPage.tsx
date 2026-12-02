@@ -158,17 +158,17 @@ export function CartPage() {
                             type="button"
                             onClick={() => updateCartQty(product.id, quantity - 1)}
                             aria-label={`Decrease quantity for ${product.title}`}
-                            className="w-8 h-8 text-sm font-semibold text-brand-ink hover:bg-brand-stone cursor-pointer"
+                            className="w-11 h-11 sm:w-9 sm:h-9 text-sm font-semibold text-brand-ink hover:bg-brand-stone cursor-pointer"
                           >
                             −
                           </button>
-                          <span className="w-8 text-center text-xs font-semibold tabular-nums">{quantity}</span>
+                          <span className="w-9 text-center text-xs font-semibold tabular-nums">{quantity}</span>
                           <button
                             type="button"
                             disabled={quantity >= product.stock || Boolean(offerId)}
                             onClick={() => updateCartQty(product.id, quantity + 1)}
                             aria-label={`Increase quantity for ${product.title}`}
-                            className="w-8 h-8 text-sm font-semibold text-brand-ink hover:bg-brand-stone disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                            className="w-11 h-11 sm:w-9 sm:h-9 text-sm font-semibold text-brand-ink hover:bg-brand-stone disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                           >
                             +
                           </button>
@@ -185,9 +185,9 @@ export function CartPage() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(product.id)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-brand-muted hover:text-brand-orange transition-colors cursor-pointer"
+                        className="min-h-[44px] sm:min-h-0 px-2 -mr-2 inline-flex items-center gap-1.5 text-xs font-medium text-brand-muted hover:text-brand-orange transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
                         Remove
                       </button>
                     </div>
@@ -227,10 +227,10 @@ export function CartPage() {
 
             <Link
               to="/checkout"
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors"
+              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors"
             >
               Proceed to checkout
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
 
             <Link

@@ -52,9 +52,9 @@ export function ProductCard({
     buyerOffer.status !== 'Expired' ? (
       <Link
         to="/offers"
-        className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-green hover:underline"
+        className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-green hover:underline"
       >
-        <Handshake className="w-3 h-3 shrink-0" />
+        <Handshake className="w-3 h-3 shrink-0" aria-hidden="true" />
         {buyerOffer.status === 'Accepted'
           ? `Agreed ${formatCedi(buyerOffer.agreedPrice ?? buyerOffer.currentProposedPrice)}`
           : buyerOffer.status === 'Countered'
@@ -65,9 +65,9 @@ export function ProductCard({
       <button
         type="button"
         onClick={handleOfferClick}
-        className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-green hover:underline cursor-pointer"
+        className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-green hover:underline cursor-pointer"
       >
-        <Handshake className="w-3 h-3 shrink-0" />
+        <Handshake className="w-3 h-3 shrink-0" aria-hidden="true" />
         Make an Offer
       </button>
     )
@@ -106,7 +106,7 @@ export function ProductCard({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="font-display font-bold text-base sm:text-lg text-brand-green tabular-nums">
+                <span className="type-price text-brand-green">
                   {formatCedi(product.price)}
                 </span>
                 {product.previousPrice && product.previousPrice > product.price && (
@@ -117,7 +117,7 @@ export function ProductCard({
               </div>
               <Link
                 to={`/product/${product.id}`}
-                className="font-medium text-sm sm:text-base text-brand-ink hover:text-brand-green transition-colors line-clamp-1 mt-0.5 block"
+                className="type-product-title hover:text-brand-green transition-colors line-clamp-1 mt-0.5 block"
               >
                 {product.title}
               </Link>
@@ -142,8 +142,9 @@ export function ProductCard({
             <button
               type="button"
               onClick={handleWishlistClick}
+              aria-pressed={saved}
               aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
-              className={`p-2 rounded-lg border shrink-0 cursor-pointer transition-colors ${
+              className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-lg border shrink-0 flex items-center justify-center cursor-pointer transition-colors ${
                 saved
                   ? 'border-brand-orange text-brand-orange bg-brand-orange/5'
                   : 'border-brand-border text-brand-muted hover:text-brand-orange'
@@ -218,11 +219,12 @@ export function ProductCard({
         <button
           type="button"
           onClick={handleWishlistClick}
+          aria-pressed={saved}
           aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
-          className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+          className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
             saved
               ? 'bg-brand-surface border-brand-orange text-brand-orange'
-              : 'bg-brand-surface/90 border-brand-border text-brand-ink hover:text-brand-orange'
+              : 'bg-brand-surface/95 border-brand-border text-brand-ink hover:text-brand-orange'
           }`}
         >
           <motion.span
@@ -230,16 +232,16 @@ export function ProductCard({
             animate={{ scale: saved ? [1, 1.25, 1] : 1 }}
             transition={{ duration: 0.22 }}
           >
-            <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+            <Heart className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${saved ? 'fill-current' : ''}`} />
           </motion.span>
         </button>
       </div>
 
       {/* Jiji-simple Card Body: Price -> Title -> Condition/Location -> Make an Offer */}
-      <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
         <div className="space-y-1">
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-display font-bold text-base text-brand-green tabular-nums">
+            <span className="type-price text-base text-brand-green">
               {formatCedi(product.price)}
             </span>
             {product.previousPrice && product.previousPrice > product.price && (
@@ -251,7 +253,7 @@ export function ProductCard({
 
           <Link
             to={`/product/${product.id}`}
-            className="text-[13px] font-medium leading-snug text-brand-ink hover:text-brand-green transition-colors line-clamp-2 block"
+            className="type-product-title text-sm hover:text-brand-green transition-colors line-clamp-2 block"
           >
             {product.title}
           </Link>
@@ -269,11 +271,11 @@ export function ProductCard({
           </p>
         </div>
 
-        <div className="pt-2 border-t border-brand-border flex items-center justify-between gap-2">
+        <div className="pt-1.5 sm:pt-2 border-t border-brand-border flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
           {seller ? (
             <Link
               to={`/seller-profile/${seller.id}`}
-              className="text-[11px] text-brand-muted hover:text-brand-green truncate"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center text-[11px] text-brand-muted hover:text-brand-green truncate max-w-full"
             >
               {seller.shopName}
             </Link>

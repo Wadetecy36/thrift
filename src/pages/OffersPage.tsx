@@ -15,6 +15,8 @@ export function OffersPage() {
     buyerCounterOffer,
     buyerRejectOrWithdrawOffer,
     addOfferToCart,
+    openOfferModal,
+    isProductReservedForAnotherBuyer,
     pendingSellerOffersCount,
   } = useMarketplace();
   const { navigate } = useRouter();
@@ -66,7 +68,7 @@ export function OffersPage() {
 
         <Link
           to="/seller/dashboard"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green whitespace-nowrap self-start sm:self-auto"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green whitespace-nowrap self-start sm:self-auto"
         >
           Switch to Seller Incoming Offers
           {pendingSellerOffersCount > 0 && (
@@ -100,7 +102,14 @@ export function OffersPage() {
             const product = getProductById(offer.productId);
             const seller = getSellerById(offer.sellerId);
             const isOutOfStock = !product || product.stock <= 0 || product.active === false;
+            const reservedOther = product ? isProductReservedForAnotherBuyer(product.id) : false;
             const awaitingBuyer = offer.status === 'Countered' && offer.lastActionBy === 'seller';
+            const canReOffer =
+              (offer.status === 'Rejected' || offer.status === 'Withdrawn' || offer.status === 'Expired') &&
+              Boolean(product) &&
+              product!.negotiable &&
+              !isOutOfStock &&
+              !reservedOther;
 
             return (
               <article
@@ -166,14 +175,15 @@ export function OffersPage() {
                       <button
                         type="button"
                         onClick={() => buyerAcceptCounterOffer(offer.id)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer"
+                        className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer"
                       >
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         Accept {formatCedi(offer.currentProposedPrice)}
                       </button>
 
                       <button
                         type="button"
+                        aria-expanded={openCounterId === offer.id}
                         onClick={() => {
                           setOpenCounterId(openCounterId === offer.id ? null : offer.id);
                           setCounterDrafts((prev) => ({
@@ -184,7 +194,7 @@ export function OffersPage() {
                             },
                           }));
                         }}
-                        className="px-4 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
+                        className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
                       >
                         Send counteroffer
                       </button>
@@ -192,9 +202,9 @@ export function OffersPage() {
                       <button
                         type="button"
                         onClick={() => buyerRejectOrWithdrawOffer(offer.id, 'reject')}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-brand-muted hover:text-brand-orange cursor-pointer"
+                        className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-brand-muted hover:text-brand-orange cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
                         Decline
                       </button>
                     </div>
@@ -212,7 +222,8 @@ export function OffersPage() {
                             }))
                           }
                           placeholder="Your price (GH₵)"
-                          className="sm:w-36 rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-sm tabular-nums"
+                          aria-label="Your counteroffer price in GH₵"
+                          className="sm:w-36 rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-base sm:text-sm tabular-nums"
                         />
                         <input
                           type="text"
@@ -224,12 +235,13 @@ export function OffersPage() {
                             }))
                           }
                           placeholder="Optional note to seller..."
-                          className="flex-1 rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-sm"
+                          aria-label="Optional note to seller"
+                          className="flex-1 rounded-lg border border-brand-border bg-brand-surface px-3 py-2 text-base sm:text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => handleCounterSubmit(offer.id)}
-                          className="px-4 py-2 rounded-lg bg-brand-green text-white text-xs font-semibold cursor-pointer"
+                          className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg bg-brand-green text-white text-xs font-semibold cursor-pointer"
                         >
                           Send
                         </button>
@@ -241,13 +253,13 @@ export function OffersPage() {
                 {offer.status === 'Pending' && (
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <span className="inline-flex items-center gap-1.5 text-brand-muted">
-                      <Clock className="w-3.5 h-3.5" />
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       Waiting for seller response
                     </span>
                     <button
                       type="button"
                       onClick={() => buyerRejectOrWithdrawOffer(offer.id, 'withdraw')}
-                      className="text-brand-muted hover:text-brand-orange font-semibold cursor-pointer"
+                      className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 inline-flex items-center text-brand-muted hover:text-brand-orange font-semibold cursor-pointer"
                     >
                       Withdraw offer
                     </button>
@@ -273,13 +285,29 @@ export function OffersPage() {
                         <button
                           type="button"
                           onClick={() => handleCheckoutAgreed(offer.id)}
-                          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                          className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
                           Checkout at {formatCedi(offer.agreedPrice ?? offer.currentProposedPrice)}
                         </button>
                       </>
                     )}
+                  </div>
+                )}
+
+                {canReOffer && product && (
+                  <div className="rounded-xl bg-brand-cream border border-brand-border p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs text-brand-muted">
+                      This negotiation is closed ({offer.status.toLowerCase()}), and the item is still available.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openOfferModal(product.id)}
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Handshake className="w-3.5 h-3.5" aria-hidden="true" />
+                      Make a new offer
+                    </button>
                   </div>
                 )}
 
@@ -307,6 +335,18 @@ export function OffersPage() {
           })}
         </div>
       )}
+
+      <p className="text-xs text-brand-muted pt-2">
+        Negotiations are subject to item availability and our{' '}
+        <Link to="/buyer-policy" className="font-semibold text-brand-green hover:underline">
+          Buyer Policy
+        </Link>{' '}
+        and{' '}
+        <Link to="/dispute-resolution" className="font-semibold text-brand-green hover:underline">
+          Dispute Resolution Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }

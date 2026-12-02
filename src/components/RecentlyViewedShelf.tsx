@@ -23,13 +23,13 @@ export function RecentlyViewedShelf({
     <section className={className} aria-label={title}>
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-brand-green shrink-0" />
+          <Clock className="w-3.5 h-3.5 text-brand-green shrink-0" aria-hidden="true" />
           <h2 className="font-display font-bold text-sm sm:text-base text-brand-ink">{title}</h2>
         </div>
         <button
           type="button"
           onClick={onClear}
-          className="text-xs font-semibold text-brand-muted hover:text-brand-green transition-colors cursor-pointer"
+          className="min-h-[44px] sm:min-h-0 inline-flex items-center px-2 sm:px-0 text-xs font-semibold text-brand-muted hover:text-brand-green transition-colors cursor-pointer"
         >
           Clear history
         </button>

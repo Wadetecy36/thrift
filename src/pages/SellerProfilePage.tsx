@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, MessageSquare, Send, Star } from 'lucide-react';
+import { Flag, MapPin, MessageSquare, Send, ShieldCheck, Star } from 'lucide-react';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatRelativeDate } from '../lib/format';
 import { Link } from '../lib/router';
 import { ProductCard } from '../components/ProductCard';
+import { ReportModal, ReportTarget } from '../components/ReportModal';
 
 export function SellerProfilePage({ sellerId }: { sellerId: string }) {
   const {
@@ -18,6 +19,7 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
   } = useMarketplace();
   const seller = getSellerById(sellerId);
   const [draft, setDraft] = useState('');
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   useEffect(() => {
     if (!seller) return;
@@ -67,32 +69,49 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
       {/* Seller Header + Conversation Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 bg-brand-surface border border-brand-border rounded-xl p-6 space-y-4">
-          <div className="flex items-start gap-4">
-            <div
-              className="w-16 h-16 rounded-xl text-white font-display font-extrabold text-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: seller.avatarColor }}
-              aria-hidden="true"
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div
+                className="w-16 h-16 rounded-xl text-white font-display font-extrabold text-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: seller.avatarColor }}
+                aria-hidden="true"
+              >
+                {initials}
+              </div>
+              <div className="space-y-1">
+                <h1 className="font-display font-bold text-2xl text-brand-ink">{seller.shopName}</h1>
+                <p className="text-sm text-brand-muted flex items-center gap-2 flex-wrap">
+                  <span className="font-medium text-brand-ink">{seller.name}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-brand-green" />
+                    {seller.location}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Joined {seller.joinedYear}</span>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                setReportTarget({
+                  type: 'seller',
+                  id: seller.id,
+                  label: `${seller.shopName} (${seller.name})`,
+                })
+              }
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-danger hover:bg-brand-cream cursor-pointer shrink-0"
             >
-              {initials}
-            </div>
-            <div className="space-y-1">
-              <h1 className="font-display font-bold text-2xl text-brand-ink">{seller.shopName}</h1>
-              <p className="text-sm text-brand-muted flex items-center gap-2 flex-wrap">
-                <span className="font-medium text-brand-ink">{seller.name}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-brand-green" />
-                  {seller.location}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>Joined {seller.joinedYear}</span>
-              </p>
-            </div>
+              <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+              Report seller
+            </button>
           </div>
 
           <p className="text-sm text-brand-ink leading-relaxed">{seller.bio}</p>
 
-          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-brand-border text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-brand-border text-sm">
             <div>
               <p className="text-xs text-brand-muted">Active listings</p>
               <p className="font-display font-bold text-lg text-brand-ink tabular-nums">
@@ -100,19 +119,34 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
               </p>
             </div>
             <div>
-              <p className="text-xs text-brand-muted">
-                {ratingSummary.count > 0 ? `Rating (${ratingSummary.count})` : 'Rating'}
-              </p>
+              <p className="text-xs text-brand-muted">Member since</p>
               <p className="font-display font-bold text-lg text-brand-ink tabular-nums">
-                {ratingSummary.average.toFixed(1)} ★
+                {seller.joinedYear}
               </p>
             </div>
             <div>
-              <p className="text-xs text-brand-muted">Completed sales (Demo)</p>
+              <p className="text-xs text-brand-muted">Buyer reviews</p>
               <p className="font-display font-bold text-lg text-brand-ink tabular-nums">
-                {seller.completedSales}
+                {ratingSummary.average !== null
+                  ? `${ratingSummary.average.toFixed(1)} ★ (${ratingSummary.count})`
+                  : 'No reviews yet'}
               </p>
             </div>
+          </div>
+
+          <div className="rounded-lg bg-brand-green-soft/45 border border-brand-green/25 px-3.5 py-2.5 flex items-start gap-2 text-xs text-brand-muted">
+            <ShieldCheck className="w-4 h-4 text-brand-green shrink-0 mt-0.5" aria-hidden="true" />
+            <p>
+              Meet in public places when buying locally and inspect items before completing payment. See our{' '}
+              <Link to="/buyer-policy" className="font-semibold text-brand-green hover:underline">
+                Buyer Policy
+              </Link>{' '}
+              and{' '}
+              <Link to="/dispute-resolution" className="font-semibold text-brand-green hover:underline">
+                Dispute Resolution Policy
+              </Link>
+              .
+            </p>
           </div>
         </div>
 
@@ -127,13 +161,13 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
             </div>
             <Link
               to={`/messages?seller=${encodeURIComponent(seller.id)}`}
-              className="text-[11px] font-semibold text-brand-green hover:underline"
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center px-1 text-xs sm:text-[11px] font-semibold text-brand-green hover:underline shrink-0"
             >
               Open in inbox →
             </Link>
           </div>
 
-          <div className="p-4 space-y-3 max-h-56 overflow-y-auto bg-brand-cream/30">
+          <div className="p-4 space-y-3 max-h-64 overflow-y-auto overscroll-contain bg-brand-cream/30">
             {thread.length === 0 ? (
               <p className="text-xs text-brand-muted text-center py-6">
                 Ask about sizing, condition, or pickup in {seller.location}.
@@ -145,7 +179,7 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
                   className={`flex flex-col ${msg.sender === 'buyer' ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                    className={`max-w-[85%] rounded-xl px-3 py-2 text-sm sm:text-xs leading-relaxed break-words ${
                       msg.sender === 'buyer'
                         ? 'bg-brand-green text-white'
                         : 'bg-brand-surface border border-brand-border text-brand-ink'
@@ -161,22 +195,24 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
             )}
           </div>
 
-          <form onSubmit={handleSend} className="p-3 border-t border-brand-border flex gap-2 bg-brand-surface">
+          <form onSubmit={handleSend} className="p-3 border-t border-brand-border flex items-center gap-2 bg-brand-surface">
             <input
               type="text"
+              enterKeyHint="send"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${seller.name}...`}
               aria-label={`Message ${seller.name}`}
-              className="flex-1 rounded-lg border border-brand-border bg-brand-cream px-3 py-2 text-xs text-brand-ink"
+              className="flex-1 min-w-0 min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-cream px-3 py-2 text-base sm:text-xs text-brand-ink"
             />
             <button
               type="submit"
+              disabled={!draft.trim()}
               aria-label="Send message"
-              className="px-3.5 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-3.5 py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark disabled:opacity-45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed shrink-0"
             >
-              <Send className="w-3.5 h-3.5" />
-              Send
+              <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Send</span>
             </button>
           </form>
         </div>
@@ -271,6 +307,7 @@ export function SellerProfilePage({ sellerId }: { sellerId: string }) {
           </div>
         )}
       </section>
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 }

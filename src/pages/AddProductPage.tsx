@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ImagePlus, Palette, Star, Upload, X } from 'lucide-react';
-import { CATEGORIES, CONDITIONS, GENDERS, GHANA_LOCATIONS, SIZES } from '../data/mockData';
+import {
+  CATEGORIES,
+  CONDITIONS,
+  CONDITION_DESCRIPTIONS,
+  GENDERS,
+  GHANA_LOCATIONS,
+  SIZES,
+} from '../data/mockData';
 import { useMarketplace } from '../context/MarketplaceContext';
+import { normalizeCondition } from '../lib/marketplaceRules';
 import { Link, useRouter } from '../lib/router';
 import { findClosestSwatch, GARMENT_SWATCHES, isLightSwatch } from '../lib/swatches';
 import {
@@ -95,6 +103,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
 
   const [title, setTitle] = useState(existingProduct?.title || '');
   const [description, setDescription] = useState(existingProduct?.description || '');
+  const [defects, setDefects] = useState(existingProduct?.defects || '');
   const [category, setCategory] = useState<Category>(
     existingProduct?.category || "Women's Clothing"
   );
@@ -105,7 +114,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
     existingProduct?.previousPrice ? String(existingProduct.previousPrice) : ''
   );
   const [condition, setCondition] = useState<Condition>(
-    existingProduct?.condition || 'SLIGHTLY USED'
+    existingProduct ? normalizeCondition(existingProduct.condition) : 'Slightly used'
   );
   const [size, setSize] = useState(existingProduct?.size || 'M');
   const [location, setLocation] = useState<GhanaLocation>(
@@ -151,12 +160,13 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
     if (target) {
       setTitle(target.title);
       setDescription(target.description);
+      setDefects(target.defects || '');
       setCategory(target.category);
       setGender(target.gender);
       setBrand(target.brand);
       setPrice(String(target.price));
       setPreviousPrice(target.previousPrice ? String(target.previousPrice) : '');
-      setCondition(target.condition);
+      setCondition(normalizeCondition(target.condition));
       setSize(target.size);
       setLocation(target.location);
       setStock(String(Math.max(1, target.stock)));
@@ -180,12 +190,13 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
     } else if (!editingProductId) {
       setTitle('');
       setDescription('');
+      setDefects('');
       setCategory("Women's Clothing");
       setGender('Women');
       setBrand('');
       setPrice('');
       setPreviousPrice('');
-      setCondition('SLIGHTLY USED');
+      setCondition('Slightly used');
       setSize('M');
       setLocation(user?.location || 'Accra');
       setStock('1');
@@ -341,6 +352,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
     const payload = {
       title,
       description,
+      defects: defects.trim() || undefined,
       category,
       gender,
       brand: brand.trim() || 'Local / Unbranded',
@@ -408,9 +420,13 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Vintage Forest Green Corduroy Overshirt"
-              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
             />
-            {errors.title && <p className="text-xs text-[#C63D2F] mt-1">{errors.title}</p>}
+            {errors.title && (
+              <p role="alert" className="text-xs font-medium text-brand-danger mt-1">
+                {errors.title}
+              </p>
+            )}
           </div>
 
           <div>
@@ -422,10 +438,28 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Include fit notes, fabric, measurements, and any minor signs of wear..."
-              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+              placeholder="Include fit notes, fabric, measurements, and styling details..."
+              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
             />
-            {errors.description && <p className="text-xs text-[#C63D2F] mt-1">{errors.description}</p>}
+            {errors.description && (
+              <p role="alert" className="text-xs font-medium text-brand-danger mt-1">
+                {errors.description}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="prod-defects" className="block text-xs font-semibold text-brand-ink mb-1">
+              Known defects or wear notes (optional)
+            </label>
+            <input
+              id="prod-defects"
+              type="text"
+              value={defects}
+              onChange={(e) => setDefects(e.target.value)}
+              placeholder="e.g. Slight cuff fade, tiny scuff on heel, missing spare button"
+              className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -512,7 +546,11 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                 placeholder="120"
                 className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink tabular-nums"
               />
-              {errors.price && <p className="text-xs text-[#C63D2F] mt-1">{errors.price}</p>}
+              {errors.price && (
+                <p role="alert" className="text-xs font-medium text-brand-danger mt-1">
+                  {errors.price}
+                </p>
+              )}
             </div>
 
             <div>
@@ -526,9 +564,13 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                 value={previousPrice}
                 onChange={(e) => setPreviousPrice(e.target.value)}
                 placeholder="160"
-                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink tabular-nums"
+                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink tabular-nums"
               />
-              {errors.previousPrice && <p className="text-xs text-[#C63D2F] mt-1">{errors.previousPrice}</p>}
+              {errors.previousPrice && (
+                <p role="alert" className="text-xs font-medium text-brand-danger mt-1">
+                  {errors.previousPrice}
+                </p>
+              )}
             </div>
 
             <div>
@@ -549,6 +591,11 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
               </select>
             </div>
           </div>
+
+          <p className="text-xs text-brand-muted rounded-lg bg-brand-cream/70 border border-brand-border px-3 py-2">
+            <strong className="text-brand-ink">{condition}:</strong>{' '}
+            {CONDITION_DESCRIPTIONS[condition]}
+          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -582,7 +629,11 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                 onChange={(e) => setStock(e.target.value)}
                 className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink tabular-nums"
               />
-              {errors.stock && <p className="text-xs text-[#C63D2F] mt-1">{errors.stock}</p>}
+              {errors.stock && (
+                <p role="alert" className="text-xs font-medium text-brand-danger mt-1">
+                  {errors.stock}
+                </p>
+              )}
             </div>
 
             <div>
@@ -628,7 +679,19 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
             </span>
           </label>
 
-          <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <p className="text-xs text-brand-muted leading-relaxed">
+            By publishing, you confirm your item follows our{' '}
+            <Link to="/seller-policy" className="font-semibold text-brand-green hover:underline">
+              Seller Policy
+            </Link>{' '}
+            and{' '}
+            <Link to="/prohibited-items" className="font-semibold text-brand-green hover:underline">
+              Prohibited Items Policy
+            </Link>
+            .
+          </p>
+
+          <div className="pt-1 flex flex-col sm:flex-row gap-2.5">
             {isEditing && (
               <Link
                 to="/seller/dashboard"
@@ -639,7 +702,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
             )}
             <button
               type="submit"
-              className="flex-1 py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="type-btn flex-1 py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white transition-colors cursor-pointer"
             >
               {isEditing ? 'Save listing changes' : 'Publish listing to marketplace'}
             </button>
@@ -654,8 +717,9 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
               <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-brand-cream border border-brand-border text-[11px]">
                 <button
                   type="button"
+                  aria-pressed={previewTab === 'photos'}
                   onClick={() => setPreviewTab('photos')}
-                  className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 rounded-md font-semibold cursor-pointer transition-colors ${
                     previewTab === 'photos'
                       ? 'bg-brand-surface text-brand-ink shadow-sm'
                       : 'text-brand-muted hover:text-brand-ink'
@@ -665,8 +729,9 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                 </button>
                 <button
                   type="button"
+                  aria-pressed={previewTab === 'swatch'}
                   onClick={() => setPreviewTab('swatch')}
-                  className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                  className={`min-h-[44px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 rounded-md font-semibold cursor-pointer transition-colors ${
                     previewTab === 'swatch'
                       ? 'bg-brand-surface text-brand-ink shadow-sm'
                       : 'text-brand-muted hover:text-brand-ink'
@@ -698,9 +763,9 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                   <button
                     type="button"
                     onClick={() => setAsCoverPhoto(activePreviewIndex)}
-                    className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded bg-brand-surface/95 border border-brand-border text-[11px] font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 absolute top-2 left-2 inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded bg-brand-surface/95 border border-brand-border text-[11px] font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
                   >
-                    <Star className="w-3 h-3 text-brand-green" />
+                    <Star className="w-3 h-3 text-brand-green" aria-hidden="true" />
                     Set as cover
                   </button>
                 )}
@@ -708,7 +773,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                   type="button"
                   onClick={() => removePhoto(activePreviewIndex)}
                   aria-label="Remove selected photo"
-                  className="absolute top-2 right-2 p-1.5 rounded-lg bg-brand-surface/95 border border-brand-border text-brand-ink hover:text-brand-orange cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex items-center justify-center absolute top-2 right-2 p-2 sm:p-1.5 rounded-lg bg-brand-surface/95 border border-brand-border text-brand-ink hover:text-brand-orange cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -752,9 +817,9 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                     type="button"
                     onClick={() => removePhoto(idx)}
                     aria-label={`Remove photo ${idx + 1}`}
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-brand-ink text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute -top-2 -right-2 w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-brand-ink text-white flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 transition-opacity shadow-sm cursor-pointer"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                   </button>
                 </div>
               ))}
@@ -816,7 +881,11 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
               className="sr-only"
             />
           </label>
-          {errors.image && <p className="text-xs text-[#C63D2F]">{errors.image}</p>}
+          {errors.image && (
+            <p role="alert" className="text-xs font-medium text-brand-danger">
+              {errors.image}
+            </p>
+          )}
 
           {/* Aligned Colour Swatches & Studio Shape Integration (always accessible) */}
           <div className="pt-3 border-t border-brand-border space-y-3.5">
@@ -894,7 +963,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                       title={swatch.name}
                       aria-label={`Select primary colour ${swatch.name}`}
                       aria-pressed={selected}
-                      className={`h-8 w-full rounded-lg border flex items-center justify-center transition-transform cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-0 h-11 sm:h-8 w-full rounded-lg border flex items-center justify-center transition-transform cursor-pointer ${
                         selected
                           ? 'ring-2 ring-brand-green ring-offset-2 border-brand-ink scale-[1.03]'
                           : 'border-black/15 hover:scale-[1.03]'
@@ -921,7 +990,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                   <button
                     type="button"
                     onClick={() => setSecondaryHex('')}
-                    className="text-[11px] font-semibold text-brand-green hover:underline cursor-pointer"
+                    className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 text-[11px] font-semibold text-brand-green hover:underline cursor-pointer"
                   >
                     Auto-match
                   </button>
@@ -939,7 +1008,7 @@ export function AddProductPage({ editingProductId }: { editingProductId?: string
                       title={`Trim: ${swatch.name}`}
                       aria-label={`Select trim colour ${swatch.name}`}
                       aria-pressed={activeTrim}
-                      className={`h-6 w-full rounded-md border flex items-center justify-center transition-transform cursor-pointer ${
+                      className={`min-h-[44px] sm:min-h-0 h-11 sm:h-6 w-full rounded-md border flex items-center justify-center transition-transform cursor-pointer ${
                         activeTrim
                           ? 'ring-2 ring-brand-green ring-offset-1 border-brand-ink'
                           : 'border-black/15 hover:scale-[1.03]'

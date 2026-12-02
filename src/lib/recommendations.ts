@@ -269,7 +269,8 @@ export function getSearchSuggestions(
   };
 }
 
-export function loadRecentSearches(): string[] {
+export function loadRecentSearches(allowed = true): string[] {
+  if (!allowed) return [];
   try {
     const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
     if (!raw) return [];
@@ -280,10 +281,14 @@ export function loadRecentSearches(): string[] {
   }
 }
 
-export function saveRecentSearch(term: string): string[] {
+export function saveRecentSearch(term: string, allowed = true): string[] {
+  if (!allowed) {
+    clearRecentSearches();
+    return [];
+  }
   const cleaned = term.trim();
-  if (cleaned.length < 2) return loadRecentSearches();
-  const prev = loadRecentSearches();
+  if (cleaned.length < 2) return loadRecentSearches(allowed);
+  const prev = loadRecentSearches(allowed);
   const next = [
     cleaned,
     ...prev.filter((item) => item.toLowerCase() !== cleaned.toLowerCase()),

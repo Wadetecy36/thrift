@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Accessibility,
+  AlertTriangle,
+  Bell,
   Check,
+  Cookie,
+  Download,
   Edit3,
   Handshake,
   LogOut,
@@ -13,8 +18,11 @@ import {
   Store,
   Trash2,
   UserCheck,
+  X,
 } from 'lucide-react';
 import { GHANA_LOCATIONS } from '../data/mockData';
+import { useAccessibility } from '../context/AccessibilityContext';
+import { useConsent } from '../context/ConsentContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { isValidGhanaPhone } from '../lib/format';
 import { Link } from '../lib/router';
@@ -23,16 +31,24 @@ import { GhanaLocation, SavedAddress } from '../types/marketplace';
 const ADDRESS_LABELS = ['Home', 'Campus / Hostel', 'Work', 'Other'];
 
 export function ProfilePage() {
+  const { openAccessibilityModal } = useAccessibility();
+  const { consent, openPreferences, withdrawOptionalConsent } = useConsent();
   const {
     user,
     savedAddresses,
+    notificationPrefs,
+    safetyReports,
     loginDemoUser,
     updateDemoProfile,
+    updateNotificationPreferences,
+    exportPersonalData,
+    deleteLocalProfileData,
     saveAddress,
     deleteAddress,
     setDefaultAddress,
     logoutDemoUser,
   } = useMarketplace();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   // Editable profile fields
   const [name, setName] = useState(user?.name || '');
@@ -159,6 +175,22 @@ export function ProfilePage() {
     });
   };
 
+  const handleDownloadDataExport = () => {
+    const data = exportPersonalData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'thrifted-personal-data-export.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const anyOptionalConsentEnabled =
+    consent.categories.functional || consent.categories.analytics || consent.categories.marketing;
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Header + Quick Account Hub Links */}
@@ -173,25 +205,33 @@ export function ProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openAccessibilityModal}
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-green/40 bg-brand-green-soft/50 text-xs font-semibold text-brand-green-dark hover:border-brand-green cursor-pointer"
+          >
+            <Accessibility className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
+            Accessibility
+          </button>
           <Link
             to="/orders"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green"
           >
-            <Package className="w-3.5 h-3.5 text-brand-green" />
+            <Package className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
             My Orders
           </Link>
           <Link
             to="/offers"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs font-semibold text-brand-ink hover:border-brand-green"
           >
-            <Handshake className="w-3.5 h-3.5 text-brand-green" />
+            <Handshake className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
             My Offers
           </Link>
           <Link
             to="/seller/dashboard"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-green text-white text-xs font-semibold hover:bg-brand-green-dark"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-green text-white text-xs font-semibold hover:bg-brand-green-dark"
           >
-            <Store className="w-3.5 h-3.5" />
+            <Store className="w-3.5 h-3.5" aria-hidden="true" />
             Seller Hub
           </Link>
         </div>
@@ -220,9 +260,9 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={logoutDemoUser}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-muted hover:text-brand-orange cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-muted hover:text-brand-orange cursor-pointer"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   Sign out
                 </button>
               </div>
@@ -318,13 +358,17 @@ export function ProfilePage() {
                   />
                 </div>
 
-                {profileError && <p className="text-xs text-[#C63D2F]">{profileError}</p>}
+                {profileError && (
+                  <p role="alert" className="text-xs font-medium text-brand-danger">
+                    {profileError}
+                  </p>
+                )}
 
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
                 >
-                  <Save className="w-4 h-4" />
+                  <Save className="w-4 h-4" aria-hidden="true" />
                   Save profile changes
                 </button>
               </form>
@@ -509,21 +553,25 @@ export function ProfilePage() {
                 />
               </div>
 
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={addrDefault}
                   onChange={(e) => setAddrDefault(e.target.checked)}
-                  className="accent-brand-green w-4 h-4"
+                  className="accent-brand-green w-5 h-5 sm:w-4 sm:h-4"
                 />
                 <span className="text-xs font-medium text-brand-ink">Set as default delivery address</span>
               </label>
 
-              {addrError && <p className="text-xs text-[#C63D2F]">{addrError}</p>}
+              {addrError && (
+                <p role="alert" className="text-xs font-medium text-brand-danger">
+                  {addrError}
+                </p>
+              )}
 
               <button
                 type="submit"
-                className="w-full py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer"
+                className="w-full min-h-[44px] py-2 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer"
               >
                 {editingAddressId ? 'Update address' : 'Save address'}
               </button>
@@ -579,9 +627,9 @@ export function ProfilePage() {
                           type="button"
                           onClick={() => setDefaultAddress(addr.id)}
                           title="Set as default"
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-brand-border bg-brand-surface text-[11px] font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
+                          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 sm:px-2 py-1 rounded border border-brand-border bg-brand-surface text-[11px] font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
                         >
-                          <Star className="w-3 h-3 text-brand-green" />
+                          <Star className="w-3 h-3 text-brand-green" aria-hidden="true" />
                           Set default
                         </button>
                       )}
@@ -589,17 +637,17 @@ export function ProfilePage() {
                         type="button"
                         onClick={() => openEditAddressForm(addr)}
                         aria-label={`Edit ${addr.label}`}
-                        className="p-1.5 rounded border border-brand-border bg-brand-surface text-brand-ink hover:border-brand-green cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded border border-brand-border bg-brand-surface text-brand-ink hover:border-brand-green flex items-center justify-center cursor-pointer"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
+                        <Edit3 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteAddress(addr.id)}
                         aria-label={`Delete ${addr.label}`}
-                        className="p-1.5 rounded border border-brand-border bg-brand-surface text-brand-muted hover:text-brand-orange cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded border border-brand-border bg-brand-surface text-brand-muted hover:text-brand-orange flex items-center justify-center cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -622,6 +670,251 @@ export function ProfilePage() {
           )}
         </section>
       </div>
+
+      {/* Communication Preferences + Privacy & Data Controls */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-6 bg-brand-surface border border-brand-border rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-green-soft text-brand-green flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="type-h2 text-brand-ink">Communication preferences</h2>
+              <p className="type-support text-brand-muted mt-0.5">
+                Stored locally in your browser. Promotional marketing stays off unless you actively opt in. No external emails or SMS are sent by this prototype.
+              </p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-brand-border border border-brand-border rounded-xl bg-brand-cream/40">
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-brand-ink">Essential order &amp; security notices</p>
+                <p className="text-[11px] text-brand-muted">
+                  Order receipts, policy updates, and account actions (always active).
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-brand-green-soft text-brand-green-dark text-[11px] font-bold shrink-0">
+                Always ON
+              </span>
+            </div>
+
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-brand-ink">Offer &amp; counteroffer updates</p>
+                <p className="text-[11px] text-brand-muted">
+                  Notifications when buyers or sellers respond to negotiations.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationPrefs.offerUpdates}
+                aria-label="Toggle offer and counteroffer updates"
+                onClick={() =>
+                  updateNotificationPreferences({ offerUpdates: !notificationPrefs.offerUpdates })
+                }
+                className={`min-w-[52px] min-h-[32px] px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                  notificationPrefs.offerUpdates
+                    ? 'bg-brand-green text-white'
+                    : 'bg-brand-stone border border-brand-border text-brand-ink'
+                }`}
+              >
+                {notificationPrefs.offerUpdates ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-brand-ink">Order &amp; pickup status updates</p>
+                <p className="text-[11px] text-brand-muted">
+                  Local order progression alerts in your dashboard.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationPrefs.orderUpdates}
+                aria-label="Toggle order and pickup status updates"
+                onClick={() =>
+                  updateNotificationPreferences({
+                    orderUpdates: !notificationPrefs.orderUpdates,
+                  })
+                }
+                className={`min-w-[52px] min-h-[32px] px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                  notificationPrefs.orderUpdates
+                    ? 'bg-brand-green text-white'
+                    : 'bg-brand-stone border border-brand-border text-brand-ink'
+                }`}
+              >
+                {notificationPrefs.orderUpdates ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-brand-ink">Marketing &amp; promotional updates</p>
+                <p className="text-[11px] text-brand-muted">
+                  Curated thrift drops and seasonal announcements (optional, off by default).
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationPrefs.marketingEmails}
+                aria-label="Toggle marketing and promotional updates"
+                onClick={() =>
+                  updateNotificationPreferences({
+                    marketingEmails: !notificationPrefs.marketingEmails,
+                  })
+                }
+                className={`min-w-[52px] min-h-[32px] px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                  notificationPrefs.marketingEmails
+                    ? 'bg-brand-green text-white'
+                    : 'bg-brand-stone border border-brand-border text-brand-ink'
+                }`}
+              >
+                {notificationPrefs.marketingEmails ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="lg:col-span-6 bg-brand-surface border border-brand-border rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-brand-green-soft text-brand-green flex items-center justify-center shrink-0">
+              <Cookie className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="type-h2 text-brand-ink">Privacy, cookie &amp; account data controls</h2>
+              <p className="type-support text-brand-muted mt-0.5">
+                Review or withdraw optional storage consent, export your local prototype records, or erase personal profile data from this browser.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-brand-cream/55 border border-brand-border p-4 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-brand-ink">Current cookie &amp; storage choices</span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={openPreferences}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-brand-border bg-brand-surface hover:border-brand-green font-semibold text-brand-ink cursor-pointer"
+                >
+                  Cookie Preferences
+                </button>
+                {anyOptionalConsentEnabled && (
+                  <button
+                    type="button"
+                    onClick={withdrawOptionalConsent}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-brand-danger/40 bg-brand-surface hover:bg-brand-cream font-semibold text-brand-danger cursor-pointer"
+                  >
+                    Withdraw optional consent
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="text-brand-muted">
+              Necessary: <strong className="text-brand-ink">Active</strong> · Functional:{' '}
+              <strong className="text-brand-ink">{consent.categories.functional ? 'Allowed' : 'Off'}</strong> · Analytics:{' '}
+              <strong className="text-brand-ink">{consent.categories.analytics ? 'Allowed' : 'Off'}</strong> · Marketing:{' '}
+              <strong className="text-brand-ink">{consent.categories.marketing ? 'Allowed' : 'Off'}</strong>.{' '}
+              <Link to="/privacy" className="font-semibold text-brand-green hover:underline">
+                Privacy Policy
+              </Link>{' '}
+              ·{' '}
+              <Link to="/cookies" className="font-semibold text-brand-green hover:underline">
+                Cookie Policy
+              </Link>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={handleDownloadDataExport}
+              className="type-btn min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-brand-border bg-brand-surface hover:border-brand-green text-brand-ink cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-brand-green" aria-hidden="true" />
+              Export My Data (JSON)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDeleteDialogOpen(true)}
+              className="type-btn min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-brand-danger/50 bg-brand-surface hover:bg-brand-cream text-brand-danger cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              Delete Account &amp; Local Data
+            </button>
+          </div>
+
+          <p className="text-[11px] text-brand-muted leading-relaxed">
+            Safety reports saved locally: <strong className="tabular-nums text-brand-ink">{safetyReports.length}</strong>. Export includes your local profile, saved addresses, orders, offers, messages, reviews, and preference settings.
+          </p>
+        </section>
+      </div>
+
+      {/* Delete Local Account Confirmation Dialog */}
+      {deleteDialogOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+          onClick={() => setDeleteDialogOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-brand-surface w-full max-w-md rounded-2xl border border-brand-border shadow-xl overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-brand-danger" aria-hidden="true" />
+                <h3 id="delete-account-title" className="font-display font-bold text-base text-brand-ink">
+                  Delete account &amp; local data?
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteDialogOpen(false)}
+                aria-label="Close delete confirmation"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-muted hover:text-brand-ink hover:bg-brand-cream cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-brand-muted leading-relaxed">
+                This will sign you out and remove your local profile, saved addresses, cart, wishlist, and notification preferences from this browser.
+              </p>
+              <p className="text-xs text-brand-muted rounded-lg bg-brand-cream border border-brand-border p-3 leading-relaxed">
+                Real-world legal note: In a live production marketplace, certain completed transaction logs, dispute records, or fraud-prevention records may need to be retained for statutory accounting and safety periods.
+              </p>
+              <div className="flex gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDeleteDialogOpen(false)}
+                  className="flex-1 min-h-[44px] py-2.5 rounded-lg border border-brand-border text-sm font-semibold text-brand-ink hover:bg-brand-cream cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteLocalProfileData();
+                    setDeleteDialogOpen(false);
+                  }}
+                  className="flex-1 min-h-[44px] py-2.5 rounded-lg bg-brand-danger hover:opacity-95 text-white text-sm font-semibold cursor-pointer"
+                >
+                  Confirm deletion
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

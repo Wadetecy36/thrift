@@ -1,54 +1,85 @@
-import { useState } from 'react';
-import { Heart, Home, LayoutGrid, MessageSquare, PlusCircle, User, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Accessibility, Heart, Home, LayoutGrid, MessageSquare, PlusCircle, User, X } from 'lucide-react';
 import { CATEGORIES } from '../data/mockData';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { Link, useRouter } from '../lib/router';
 
 export function MobileBottomNav() {
   const { wishlist, unreadMessagesCount } = useMarketplace();
+  const { openAccessibilityModal } = useAccessibility();
   const { pathname, navigate } = useRouter();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const closeSheetRef = useRef<HTMLButtonElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!categoriesOpen) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const timer = window.setTimeout(() => closeSheetRef.current?.focus(), 20);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCategoriesOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      prevFocusRef.current?.focus();
+    };
+  }, [categoriesOpen]);
 
   return (
     <>
       <nav
         aria-label="Mobile bottom navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-brand-surface border-t border-brand-border grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 min-h-14 pb-[env(safe-area-inset-bottom)] bg-brand-surface border-t border-brand-border grid grid-cols-5 items-center"
       >
         <Link
           to="/"
-          className={`flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-medium ${
+          ariaCurrent={pathname === '/' ? 'page' : undefined}
+          className={`flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-medium ${
             pathname === '/' ? 'text-brand-green font-semibold' : 'text-brand-muted'
           }`}
         >
-          <Home className="w-5 h-5" />
+          <Home className="w-5 h-5" aria-hidden="true" />
           <span>Home</span>
         </Link>
 
         <button
           type="button"
           onClick={() => setCategoriesOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-medium text-brand-muted hover:text-brand-green cursor-pointer"
+          aria-expanded={categoriesOpen}
+          aria-controls="mobile-categories-sheet"
+          className="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-medium text-brand-muted hover:text-brand-green cursor-pointer"
         >
-          <LayoutGrid className="w-5 h-5" />
-          <span>Categories</span>
+          <LayoutGrid className="w-5 h-5" aria-hidden="true" />
+          <span>Menu</span>
         </button>
 
         <Link
           to="/seller/add"
-          className="flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-semibold text-brand-orange"
+          ariaCurrent={pathname === '/seller/add' ? 'page' : undefined}
+          className="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-semibold text-brand-orange"
         >
-          <PlusCircle className="w-5 h-5" />
+          <PlusCircle className="w-5 h-5" aria-hidden="true" />
           <span>Sell</span>
         </Link>
 
         <Link
           to="/wishlist"
-          className={`relative flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-medium ${
+          ariaLabel={`Wishlist (${wishlist.length} saved)`}
+          ariaCurrent={pathname === '/wishlist' ? 'page' : undefined}
+          className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-medium ${
             pathname === '/wishlist' ? 'text-brand-green font-semibold' : 'text-brand-muted'
           }`}
         >
-          <Heart className="w-5 h-5" />
+          <Heart className="w-5 h-5" aria-hidden="true" />
           <span>Wishlist</span>
           {wishlist.length > 0 && (
             <span className="absolute top-1.5 right-4 w-2 h-2 rounded-full bg-brand-orange" aria-hidden="true" />
@@ -57,11 +88,13 @@ export function MobileBottomNav() {
 
         <Link
           to="/messages"
-          className={`relative flex flex-col items-center justify-center gap-0.5 h-full text-[11px] font-medium ${
+          ariaLabel={`Messages (${unreadMessagesCount} unread)`}
+          ariaCurrent={pathname === '/messages' ? 'page' : undefined}
+          className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-medium ${
             pathname === '/messages' ? 'text-brand-green font-semibold' : 'text-brand-muted'
           }`}
         >
-          <MessageSquare className="w-5 h-5" />
+          <MessageSquare className="w-5 h-5" aria-hidden="true" />
           <span>Messages</span>
           {unreadMessagesCount > 0 && (
             <span className="absolute top-1 right-3.5 min-w-[16px] h-4 px-1 rounded-full bg-brand-orange text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
@@ -71,17 +104,30 @@ export function MobileBottomNav() {
         </Link>
       </nav>
 
-      {/* Mobile Categories Quick Sheet */}
+      {/* Mobile Categories & Tools Quick Sheet */}
       {categoriesOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex items-end bg-black/45">
-          <div className="bg-brand-surface w-full rounded-t-2xl border-t border-brand-border p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div
+          id="mobile-categories-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-categories-title"
+          onClick={() => setCategoriesOpen(false)}
+          className="md:hidden fixed inset-0 z-50 flex items-end bg-black/45"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-brand-surface w-full rounded-t-2xl border-t border-brand-border p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 max-h-[82vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-lg text-brand-ink">Browse Categories</h2>
+              <h2 id="mobile-categories-title" className="font-display font-bold text-lg text-brand-ink">
+                Browse Categories
+              </h2>
               <button
+                ref={closeSheetRef}
                 type="button"
                 onClick={() => setCategoriesOpen(false)}
-                aria-label="Close categories"
-                className="p-2 text-brand-ink cursor-pointer"
+                aria-label="Close categories menu"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-ink hover:bg-brand-cream cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -93,7 +139,7 @@ export function MobileBottomNav() {
                   setCategoriesOpen(false);
                   navigate('/');
                 }}
-                className="p-3 rounded-xl border border-brand-border bg-brand-cream text-left text-sm font-semibold text-brand-ink cursor-pointer"
+                className="min-h-[44px] p-3 rounded-xl border border-brand-border bg-brand-cream text-left text-sm font-semibold text-brand-ink cursor-pointer"
               >
                 All Items
               </button>
@@ -105,7 +151,7 @@ export function MobileBottomNav() {
                     setCategoriesOpen(false);
                     navigate(`/?category=${encodeURIComponent(cat)}`);
                   }}
-                  className="p-3 rounded-xl border border-brand-border bg-brand-cream hover:border-brand-green text-left text-sm font-semibold text-brand-ink cursor-pointer"
+                  className="min-h-[44px] p-3 rounded-xl border border-brand-border bg-brand-cream hover:border-brand-green text-left text-sm font-semibold text-brand-ink cursor-pointer"
                 >
                   {cat}
                 </button>
@@ -115,32 +161,43 @@ export function MobileBottomNav() {
               <Link
                 to="/orders"
                 onClick={() => setCategoriesOpen(false)}
-                className="py-2.5 rounded-lg border border-brand-border text-center font-semibold text-brand-ink"
+                className="min-h-[44px] px-3 rounded-lg border border-brand-border flex items-center justify-center font-semibold text-brand-ink"
               >
                 My Orders
               </Link>
               <Link
                 to="/seller/dashboard"
                 onClick={() => setCategoriesOpen(false)}
-                className="py-2.5 rounded-lg border border-brand-border text-center font-semibold text-brand-ink"
+                className="min-h-[44px] px-3 rounded-lg border border-brand-border flex items-center justify-center font-semibold text-brand-ink"
               >
                 Seller Hub
               </Link>
               <Link
                 to="/offers"
                 onClick={() => setCategoriesOpen(false)}
-                className="py-2.5 rounded-lg border border-brand-border text-center font-semibold text-brand-ink"
+                className="min-h-[44px] px-3 rounded-lg border border-brand-border flex items-center justify-center font-semibold text-brand-ink"
               >
                 My Offers
               </Link>
               <Link
                 to="/profile"
                 onClick={() => setCategoriesOpen(false)}
-                className="py-2.5 rounded-lg border border-brand-border text-center font-semibold text-brand-ink inline-flex items-center justify-center gap-1"
+                className="min-h-[44px] px-3 rounded-lg border border-brand-border flex items-center justify-center gap-1 font-semibold text-brand-ink"
               >
-                <User className="w-3.5 h-3.5" />
+                <User className="w-3.5 h-3.5" aria-hidden="true" />
                 Account
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoriesOpen(false);
+                  openAccessibilityModal();
+                }}
+                className="col-span-2 min-h-[44px] px-3 rounded-lg border border-brand-green/40 bg-brand-green-soft/50 text-brand-green-dark font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Accessibility className="w-4 h-4" aria-hidden="true" />
+                Accessibility options (Contrast, Text Size, Motion)
+              </button>
             </div>
           </div>
         </div>

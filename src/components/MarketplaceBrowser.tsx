@@ -25,8 +25,10 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CATEGORIES, CONDITION_DESCRIPTIONS, CONDITIONS, GENDERS, GHANA_LOCATIONS, HERO_BANNER_IMAGE, SIZES } from '../data/mockData';
+import { useConsent } from '../context/ConsentContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { formatCedi } from '../lib/format';
+import { normalizeCondition } from '../lib/marketplaceRules';
 import {
   clearRecentSearches,
   FilterIntentSuggestion,
@@ -59,6 +61,9 @@ const CATEGORY_ICONS: Record<Category, typeof Shirt> = {
 const PAGE_SIZE = 16;
 
 export function MarketplaceBrowser() {
+  const { hasConsentFor } = useConsent();
+  const functionalConsent = hasConsentFor('functional');
+
   const {
     products,
     sellers,
@@ -74,17 +79,24 @@ export function MarketplaceBrowser() {
   const { query, navigate, pathname } = useRouter();
 
   const [searchTerm, setSearchTerm] = useState(() => query.get('q') || '');
-  const [recentSearches, setRecentSearches] = useState<string[]>(() => loadRecentSearches());
+  const [recentSearches, setRecentSearches] = useState<string[]>(() =>
+    loadRecentSearches(functionalConsent)
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const [category, setCategory] = useState<string>(() => query.get('category') || 'All');
   const [selectedConditions, setSelectedConditions] = useState<Condition[]>(() => {
     const raw = query.get('condition');
     if (!raw) return [];
-    return raw
-      .split(',')
-      .map((c) => c.trim())
-      .filter((c): c is Condition => CONDITIONS.includes(c as Condition));
+    return Array.from(
+      new Set(
+        raw
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean)
+          .map((c) => normalizeCondition(c))
+      )
+    );
   });
   const [gender, setGender] = useState<string>(() => query.get('gender') || 'All');
   const [size, setSize] = useState<string>(() => query.get('size') || 'All');
@@ -92,7 +104,7 @@ export function MarketplaceBrowser() {
   const [location, setLocation] = useState<string>(() => query.get('location') || selectedLocation || 'All Ghana');
   const [minPrice, setMinPrice] = useState<string>(() => query.get('minPrice') || '');
   const [maxPrice, setMaxPrice] = useState<string>(() => query.get('maxPrice') || '');
-  const [minRating, setMinRating] = useState<string>(() => query.get('rating') || '0');
+  const [deliveryFilter, setDeliveryFilter] = useState<string>(() => query.get('delivery') || 'All');
   const [negotiableOnly, setNegotiableOnly] = useState<boolean>(() => query.get('negotiable') === '1');
   const [sellerFilter, setSellerFilter] = useState<string>(() => query.get('seller') || 'All');
   const [selectedSwatchId, setSelectedSwatchId] = useState<string>(() => query.get('swatch') || 'All');
@@ -101,6 +113,8 @@ export function MarketplaceBrowser() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const mobileFilterCloseRef = useRef<HTMLButtonElement>(null);
+  const mobileFilterTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -109,7 +123,10 @@ export function MarketplaceBrowser() {
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSearchOpen(false);
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setMobileFiltersOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     window.addEventListener('keydown', handleKey);
@@ -119,6 +136,26 @@ export function MarketplaceBrowser() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const timer = window.setTimeout(() => mobileFilterCloseRef.current?.focus(), 20);
+    return () => {
+      window.clearTimeout(timer);
+      document.body.style.overflow = prevOverflow;
+      mobileFilterTriggerRef.current?.focus();
+    };
+  }, [mobileFiltersOpen]);
+
+  useEffect(() => {
+    if (!functionalConsent) {
+      setRecentSearches(clearRecentSearches());
+    } else {
+      setRecentSearches(loadRecentSearches(true));
+    }
+  }, [functionalConsent]);
+
   // Sync URL query params into state
   useEffect(() => {
     setSearchTerm(query.get('q') || '');
@@ -126,10 +163,15 @@ export function MarketplaceBrowser() {
     const rawCond = query.get('condition');
     setSelectedConditions(
       rawCond
-        ? rawCond
-            .split(',')
-            .map((c) => c.trim())
-            .filter((c): c is Condition => CONDITIONS.includes(c as Condition))
+        ? Array.from(
+            new Set(
+              rawCond
+                .split(',')
+                .map((c) => c.trim())
+                .filter(Boolean)
+                .map((c) => normalizeCondition(c))
+            )
+          )
         : []
     );
     setGender(query.get('gender') || 'All');
@@ -138,7 +180,7 @@ export function MarketplaceBrowser() {
     setLocation(query.get('location') || selectedLocation || 'All Ghana');
     setMinPrice(query.get('minPrice') || '');
     setMaxPrice(query.get('maxPrice') || '');
-    setMinRating(query.get('rating') || '0');
+    setDeliveryFilter(query.get('delivery') || 'All');
     setNegotiableOnly(query.get('negotiable') === '1');
     setSellerFilter(query.get('seller') || 'All');
     setSelectedSwatchId(query.get('swatch') || 'All');
@@ -157,7 +199,7 @@ export function MarketplaceBrowser() {
     location,
     minPrice,
     maxPrice,
-    minRating,
+    deliveryFilter,
     negotiableOnly,
     sellerFilter,
     selectedSwatchId,
@@ -187,7 +229,6 @@ export function MarketplaceBrowser() {
     const q = searchTerm.trim();
     const min = minPrice ? Number(minPrice) : null;
     const max = maxPrice ? Number(maxPrice) : null;
-    const ratingThreshold = Number(minRating) || 0;
 
     const scored = products
       .map((p) => {
@@ -199,6 +240,7 @@ export function MarketplaceBrowser() {
         if (brand !== 'All' && p.brand !== brand) return null;
         if (location !== 'All Ghana' && p.location !== location) return null;
         if (sellerFilter !== 'All' && p.sellerId !== sellerFilter) return null;
+        if (deliveryFilter !== 'All' && p.deliveryOption !== deliveryFilter) return null;
         if (
           selectedSwatchId !== 'All' &&
           findClosestSwatch(p.garmentArt.primaryColor).id !== selectedSwatchId
@@ -210,8 +252,6 @@ export function MarketplaceBrowser() {
         if (max !== null && !Number.isNaN(max) && p.price > max) return null;
 
         const seller = sellers.find((s) => s.id === p.sellerId);
-        if (ratingThreshold > 0 && (!seller || seller.rating < ratingThreshold)) return null;
-
         const matchScore = q ? scoreSearchMatch(p, q, seller) : 0;
         if (q && matchScore <= 0) return null;
 
@@ -239,11 +279,11 @@ export function MarketplaceBrowser() {
     brand,
     location,
     sellerFilter,
+    deliveryFilter,
     selectedSwatchId,
     negotiableOnly,
     minPrice,
     maxPrice,
-    minRating,
     sortBy,
   ]);
 
@@ -272,7 +312,7 @@ export function MarketplaceBrowser() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchTerm.trim().length >= 2) {
-      setRecentSearches(saveRecentSearch(searchTerm));
+      setRecentSearches(saveRecentSearch(searchTerm, functionalConsent));
     }
     setSearchOpen(false);
     scrollToResults();
@@ -281,7 +321,7 @@ export function MarketplaceBrowser() {
   const handleApplySuggestion = (intent: FilterIntentSuggestion) => {
     if (intent.type === 'query') {
       setSearchTerm(intent.query);
-      setRecentSearches(saveRecentSearch(intent.query));
+      setRecentSearches(saveRecentSearch(intent.query, functionalConsent));
     } else if (intent.type === 'category') {
       setCategory(intent.category);
       setSearchTerm('');
@@ -311,7 +351,7 @@ export function MarketplaceBrowser() {
     setSelectedLocation('All Ghana');
     setMinPrice('');
     setMaxPrice('');
-    setMinRating('0');
+    setDeliveryFilter('All');
     setNegotiableOnly(false);
     setSellerFilter('All');
     setSelectedSwatchId('All');
@@ -329,7 +369,7 @@ export function MarketplaceBrowser() {
       setBrand('All');
       setMinPrice('');
       setMaxPrice('');
-      setMinRating('0');
+      setDeliveryFilter('All');
       setNegotiableOnly(false);
       setSellerFilter('All');
       setSelectedSwatchId('All');
@@ -408,11 +448,11 @@ export function MarketplaceBrowser() {
       },
     });
   }
-  if (Number(minRating) > 0) {
+  if (deliveryFilter !== 'All') {
     activeFilterChips.push({
-      key: 'rating',
-      label: `${minRating}★+`,
-      onRemove: () => setMinRating('0'),
+      key: 'delivery',
+      label: deliveryFilter,
+      onRemove: () => setDeliveryFilter('All'),
     });
   }
   if (negotiableOnly) {
@@ -444,13 +484,14 @@ export function MarketplaceBrowser() {
       {/* Gender */}
       <div className="space-y-1.5">
         <span className="block text-xs font-semibold text-brand-ink">Gender</span>
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-4 gap-1.5">
           {(['All', ...GENDERS] as const).map((g) => (
             <button
               key={g}
               type="button"
+              aria-pressed={gender === g}
               onClick={() => setGender(g)}
-              className={`py-1.5 px-1.5 rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-0 py-1.5 px-1.5 rounded text-xs sm:text-[11px] font-semibold transition-colors cursor-pointer ${
                 gender === g
                   ? 'bg-brand-green text-white'
                   : 'bg-brand-cream border border-brand-border text-brand-ink hover:border-brand-green'
@@ -473,7 +514,7 @@ export function MarketplaceBrowser() {
             onChange={(e) => setMinPrice(e.target.value)}
             placeholder="Min"
             aria-label="Minimum price in GH₵"
-            className="w-full rounded-lg border border-brand-border bg-brand-cream px-2.5 py-1.5 text-xs text-brand-ink tabular-nums"
+            className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-cream px-2.5 py-2 sm:py-1.5 text-base sm:text-xs text-brand-ink tabular-nums"
           />
           <input
             type="number"
@@ -482,7 +523,7 @@ export function MarketplaceBrowser() {
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="Max"
             aria-label="Maximum price in GH₵"
-            className="w-full rounded-lg border border-brand-border bg-brand-cream px-2.5 py-1.5 text-xs text-brand-ink tabular-nums"
+            className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-cream px-2.5 py-2 sm:py-1.5 text-base sm:text-xs text-brand-ink tabular-nums"
           />
         </div>
       </div>
@@ -496,7 +537,7 @@ export function MarketplaceBrowser() {
           id="flt-size"
           value={size}
           onChange={(e) => setSize(e.target.value)}
-          className="w-full rounded-lg border border-brand-border bg-brand-cream px-2.5 py-1.5 text-xs text-brand-ink"
+          className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-cream px-2.5 py-2 sm:py-1.5 text-base sm:text-xs text-brand-ink"
         >
           <option value="All">All sizes</option>
           {SIZES.map((s) => (
@@ -516,7 +557,7 @@ export function MarketplaceBrowser() {
           id="flt-brand"
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
-          className="w-full rounded-lg border border-brand-border bg-brand-cream px-2.5 py-1.5 text-xs text-brand-ink"
+          className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-cream px-2.5 py-2 sm:py-1.5 text-base sm:text-xs text-brand-ink"
         >
           <option value="All">All brands</option>
           {availableBrands.map((b) => (
@@ -527,20 +568,21 @@ export function MarketplaceBrowser() {
         </select>
       </div>
 
-      {/* Seller Rating */}
+      {/* Fulfillment Option */}
       <div className="space-y-1">
-        <label htmlFor="flt-rating" className="block text-xs font-semibold text-brand-ink">
-          Seller rating
+        <label htmlFor="flt-delivery" className="block text-xs font-semibold text-brand-ink">
+          Fulfillment option
         </label>
         <select
-          id="flt-rating"
-          value={minRating}
-          onChange={(e) => setMinRating(e.target.value)}
-          className="w-full rounded-lg border border-brand-border bg-brand-cream px-2.5 py-1.5 text-xs text-brand-ink"
+          id="flt-delivery"
+          value={deliveryFilter}
+          onChange={(e) => setDeliveryFilter(e.target.value)}
+          className="w-full min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-cream px-2.5 py-2 sm:py-1.5 text-base sm:text-xs text-brand-ink"
         >
-          <option value="0">Any rating</option>
-          <option value="4.5">4.5 ★ and above</option>
-          <option value="4.8">4.8 ★ and above</option>
+          <option value="All">All pickup &amp; delivery options</option>
+          <option value="Pickup & Rider Delivery">Pickup &amp; Rider Delivery</option>
+          <option value="Pickup only">Pickup only</option>
+          <option value="Rider Delivery">Rider Delivery</option>
         </select>
       </div>
 
@@ -552,7 +594,7 @@ export function MarketplaceBrowser() {
             <button
               type="button"
               onClick={() => setSelectedSwatchId('All')}
-              className="text-[11px] font-semibold text-brand-green hover:underline cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 text-[11px] font-semibold text-brand-green hover:underline cursor-pointer"
             >
               Reset
             </button>
@@ -570,7 +612,7 @@ export function MarketplaceBrowser() {
                 title={swatch.name}
                 aria-label={`Filter by colour ${swatch.name}`}
                 aria-pressed={active}
-                className={`h-6 w-full rounded-md border flex items-center justify-center cursor-pointer transition-transform ${
+                className={`min-h-[44px] sm:min-h-0 sm:h-7 w-full rounded-md border flex items-center justify-center cursor-pointer transition-transform ${
                   active
                     ? 'ring-2 ring-brand-green ring-offset-1 border-brand-ink scale-105'
                     : 'border-black/15 hover:scale-105'
@@ -578,7 +620,7 @@ export function MarketplaceBrowser() {
                 style={{ backgroundColor: swatch.hex }}
               >
                 {active && (
-                  <Check className={`w-3 h-3 ${light ? 'text-brand-ink' : 'text-white'}`} />
+                  <Check className={`w-3.5 h-3.5 ${light ? 'text-brand-ink' : 'text-white'}`} />
                 )}
               </button>
             );
@@ -587,12 +629,12 @@ export function MarketplaceBrowser() {
       </div>
 
       {/* Make an Offer toggle */}
-      <label className="flex items-center gap-2 pt-1 cursor-pointer">
+      <label className="min-h-[44px] sm:min-h-0 flex items-center gap-2.5 pt-1 cursor-pointer">
         <input
           type="checkbox"
           checked={negotiableOnly}
           onChange={(e) => setNegotiableOnly(e.target.checked)}
-          className="accent-brand-green w-4 h-4"
+          className="accent-brand-green w-5 h-5 sm:w-4 sm:h-4"
         />
         <span className="text-xs font-medium text-brand-ink">Make an Offer only</span>
       </label>
@@ -648,7 +690,7 @@ export function MarketplaceBrowser() {
                   setSelectedLocation(next);
                 }}
                 aria-label="Filter by Ghana location"
-                className="sm:w-40 rounded-lg bg-brand-surface text-brand-ink px-3 py-3 text-sm font-medium shadow-md shadow-black/20 focus:outline-none cursor-pointer"
+                className="sm:w-40 min-h-[44px] rounded-lg bg-brand-surface text-brand-ink px-3 py-3 text-base sm:text-sm font-medium shadow-md shadow-black/20 focus:outline-none cursor-pointer"
               >
                 <option value="All Ghana">All Ghana</option>
                 {GHANA_LOCATIONS.map((loc) => (
@@ -671,12 +713,12 @@ export function MarketplaceBrowser() {
                   aria-label="Search marketplace"
                   aria-expanded={searchOpen}
                   aria-autocomplete="list"
-                  className="w-full px-4 py-3 text-sm text-brand-ink placeholder:text-brand-muted focus:outline-none"
+                  className="w-full min-h-[44px] px-4 py-3 text-base sm:text-sm text-brand-ink placeholder:text-brand-muted focus:outline-none"
                 />
                 <button
                   type="submit"
                   aria-label="Search listings"
-                  className="px-4 py-3 text-brand-green hover:text-brand-green-dark cursor-pointer shrink-0"
+                  className="min-w-[44px] min-h-[44px] px-4 py-3 text-brand-green hover:text-brand-green-dark cursor-pointer shrink-0 flex items-center justify-center"
                 >
                   <Search className="w-5 h-5" />
                 </button>
@@ -754,7 +796,7 @@ export function MarketplaceBrowser() {
                             type="button"
                             onClick={() => {
                               if (searchTerm.trim().length >= 2) {
-                                setRecentSearches(saveRecentSearch(searchTerm));
+                                setRecentSearches(saveRecentSearch(searchTerm, functionalConsent));
                               }
                               setSearchOpen(false);
                               navigate(`/product/${item.id}`);
@@ -807,14 +849,22 @@ export function MarketplaceBrowser() {
 
       {/* Mobile Quick Filters + Condition Strip */}
       <div className="lg:hidden bg-brand-surface border-b border-brand-border px-3 py-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <button
+            ref={mobileFilterTriggerRef}
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-cream border border-brand-border text-xs font-semibold text-brand-ink shrink-0 cursor-pointer"
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="mobile-filters-drawer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-cream border border-brand-border text-xs font-semibold text-brand-ink shrink-0 cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-brand-green" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
             Filters
+            {activeFilterChips.length > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.5 rounded bg-brand-green text-white text-[10px] font-bold tabular-nums">
+                {activeFilterChips.length}
+              </span>
+            )}
           </button>
           {CONDITIONS.map((cond) => {
             const active = selectedConditions.includes(cond);
@@ -822,8 +872,9 @@ export function MarketplaceBrowser() {
               <button
                 key={cond}
                 type="button"
+                aria-pressed={active}
                 onClick={() => toggleCondition(cond)}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 border cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 border cursor-pointer ${
                   active
                     ? 'bg-brand-green text-white border-brand-green'
                     : 'bg-brand-surface text-brand-ink border-brand-border'
@@ -1055,6 +1106,14 @@ export function MarketplaceBrowser() {
               </Link>
             </div>
 
+            {/* Screen-reader live result announcement */}
+            <div role="status" aria-live="polite" className="sr-only">
+              Showing {filteredProducts.length}{' '}
+              {filteredProducts.length === 1 ? 'listing' : 'listings'}
+              {category !== 'All' ? ` in ${category}` : ''}
+              {location !== 'All Ghana' ? ` in ${location}` : ''}.
+            </div>
+
             {/* Section Title + Sort + Grid/List Toggle */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-baseline gap-2.5">
@@ -1073,7 +1132,7 @@ export function MarketplaceBrowser() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   aria-label="Sort listings"
-                  className="rounded-lg border border-brand-border bg-brand-surface px-3 py-1.5 text-xs font-semibold text-brand-ink cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 rounded-lg border border-brand-border bg-brand-surface px-3 py-2 sm:py-1.5 text-base sm:text-xs font-semibold text-brand-ink cursor-pointer"
                 >
                   <option value="newest">Recently listed</option>
                   <option value="lowest">Lowest price</option>
@@ -1081,12 +1140,13 @@ export function MarketplaceBrowser() {
                   <option value="popular">Most popular</option>
                 </select>
 
-                <div className="hidden sm:inline-flex rounded-lg border border-brand-border bg-brand-surface overflow-hidden">
+                <div className="inline-flex rounded-lg border border-brand-border bg-brand-surface overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setViewMode('grid')}
                     aria-label="Grid view"
-                    className={`p-1.5 cursor-pointer ${
+                    aria-pressed={viewMode === 'grid'}
+                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 flex items-center justify-center cursor-pointer ${
                       viewMode === 'grid' ? 'bg-brand-green text-white' : 'text-brand-muted hover:text-brand-ink'
                     }`}
                   >
@@ -1096,7 +1156,8 @@ export function MarketplaceBrowser() {
                     type="button"
                     onClick={() => setViewMode('list')}
                     aria-label="List view"
-                    className={`p-1.5 cursor-pointer ${
+                    aria-pressed={viewMode === 'list'}
+                    className={`min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 flex items-center justify-center cursor-pointer ${
                       viewMode === 'list' ? 'bg-brand-green text-white' : 'text-brand-muted hover:text-brand-ink'
                     }`}
                   >
@@ -1114,16 +1175,17 @@ export function MarketplaceBrowser() {
                     key={chip.key}
                     type="button"
                     onClick={chip.onRemove}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-surface border border-brand-border hover:border-brand-orange text-xs font-medium text-brand-ink cursor-pointer"
+                    aria-label={`Remove ${chip.label} filter`}
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 sm:px-2.5 py-2 sm:py-1 rounded-md bg-brand-surface border border-brand-border hover:border-brand-orange text-xs font-medium text-brand-ink cursor-pointer"
                   >
                     <span>{chip.label}</span>
-                    <X className="w-3 h-3 text-brand-muted" />
+                    <X className="w-3.5 h-3.5 text-brand-muted" aria-hidden="true" />
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={handleResetAll}
-                  className="text-xs font-semibold text-brand-green hover:underline px-1.5 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 text-xs font-semibold text-brand-green hover:underline px-2 cursor-pointer"
                 >
                   Clear all
                 </button>
@@ -1133,9 +1195,9 @@ export function MarketplaceBrowser() {
             {/* Listings Grid / List */}
             {filteredProducts.length === 0 ? (
               <div className="bg-brand-surface border border-brand-border rounded-xl p-10 text-center space-y-3">
-                <p className="font-display font-bold text-lg text-brand-ink">No matching listings found</p>
+                <p className="font-display font-bold text-lg text-brand-ink">No products found</p>
                 <p className="text-sm text-brand-muted max-w-md mx-auto">
-                  Try clearing a condition, brand, or price filter to view more items.
+                  Try changing your search or filters to view more items.
                 </p>
                 <button
                   type="button"
@@ -1180,7 +1242,13 @@ export function MarketplaceBrowser() {
       {/* Mobile Filter Drawer */}
       <AnimatePresence>
         {mobileFiltersOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            id="mobile-filters-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-filters-title"
+            className="fixed inset-0 z-50 lg:hidden flex"
+          >
             <motion.div
               key="mobile-filter-backdrop"
               initial={{ opacity: 0 }}
@@ -1197,16 +1265,19 @@ export function MarketplaceBrowser() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="relative ml-auto w-full max-w-xs bg-brand-surface h-full overflow-y-auto p-5 shadow-xl flex flex-col justify-between"
+              className="relative ml-auto w-full max-w-xs bg-brand-surface h-full overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl flex flex-col justify-between"
             >
               <div className="space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-brand-border">
-                  <span className="font-display font-bold text-base text-brand-ink">Filters</span>
+                  <h2 id="mobile-filters-title" className="font-display font-bold text-base text-brand-ink">
+                    Filters
+                  </h2>
                   <button
+                    ref={mobileFilterCloseRef}
                     type="button"
                     onClick={() => setMobileFiltersOpen(false)}
                     aria-label="Close filters"
-                    className="p-2 text-brand-ink cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-ink hover:bg-brand-cream cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1219,7 +1290,7 @@ export function MarketplaceBrowser() {
                     return (
                       <label
                         key={cond}
-                        className={`flex items-start gap-2.5 p-2 rounded-lg border cursor-pointer ${
+                        className={`min-h-[44px] flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer ${
                           checked ? 'border-brand-green bg-brand-green-soft/70' : 'border-brand-border bg-brand-cream/50'
                         }`}
                       >
@@ -1227,7 +1298,7 @@ export function MarketplaceBrowser() {
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleCondition(cond)}
-                          className="mt-0.5 accent-brand-green w-4 h-4 shrink-0"
+                          className="mt-0.5 accent-brand-green w-5 h-5 shrink-0"
                         />
                         <div className="leading-tight">
                           <span className="block text-xs font-bold text-brand-ink">{cond}</span>
@@ -1250,14 +1321,14 @@ export function MarketplaceBrowser() {
                     handleResetAll();
                     setMobileFiltersOpen(false);
                   }}
-                  className="flex-1 py-2.5 rounded-lg border border-brand-border text-sm font-semibold text-brand-ink cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 rounded-lg border border-brand-border text-sm font-semibold text-brand-ink cursor-pointer"
                 >
                   Reset
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
-                  className="flex-1 py-2.5 rounded-lg bg-brand-green text-white text-sm font-semibold cursor-pointer"
+                  className="flex-1 min-h-[44px] py-2.5 rounded-lg bg-brand-green text-white text-sm font-semibold cursor-pointer"
                 >
                   Show {filteredProducts.length}
                 </button>

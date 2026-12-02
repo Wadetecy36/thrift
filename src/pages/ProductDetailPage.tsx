@@ -3,17 +3,20 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Flag,
   Handshake,
   Heart,
   MapPin,
   Maximize2,
   MessageSquare,
   Pencil,
+  ShieldCheck,
   ShoppingBag,
   Star,
   Truck,
   ZoomIn,
 } from 'lucide-react';
+import { CONDITION_DESCRIPTIONS } from '../data/mockData';
 import { DEMO_SELLER_ID, useMarketplace } from '../context/MarketplaceContext';
 import { formatCedi, formatRelativeDate } from '../lib/format';
 import { getSimilarProducts } from '../lib/recommendations';
@@ -22,6 +25,7 @@ import { getSwatchLabel } from '../lib/swatches';
 import { ProductCard } from '../components/ProductCard';
 import { ProductMedia } from '../components/ProductMedia';
 import { RecentlyViewedShelf } from '../components/RecentlyViewedShelf';
+import { ReportModal, ReportTarget } from '../components/ReportModal';
 import { ReviewModal } from '../components/ReviewModal';
 
 const PhotoGalleryModal = lazy(() => import('../components/PhotoGalleryModal'));
@@ -59,6 +63,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
   const [galleryMode, setGalleryMode] = useState<'full' | 'closeup'>('full');
   const [selectedQty, setSelectedQty] = useState(1);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   useEffect(() => {
     setActivePhotoIndex(0);
@@ -209,17 +214,17 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                     setActivePhotoIndex((prev) => (prev - 1 + photos.length) % photos.length)
                   }
                   aria-label="Previous listing photo"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-brand-surface/90 border border-brand-border text-brand-ink hover:border-brand-green flex items-center justify-center shadow-sm cursor-pointer"
+                  className="absolute left-2 sm:left-2.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-brand-surface/95 border border-brand-border text-brand-ink hover:border-brand-green flex items-center justify-center shadow-sm cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivePhotoIndex((prev) => (prev + 1) % photos.length)}
                   aria-label="Next listing photo"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-brand-surface/90 border border-brand-border text-brand-ink hover:border-brand-green flex items-center justify-center shadow-sm cursor-pointer"
+                  className="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-brand-surface/95 border border-brand-border text-brand-ink hover:border-brand-green flex items-center justify-center shadow-sm cursor-pointer"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-5 h-5 sm:w-4 sm:h-4" />
                 </button>
                 <span className="pointer-events-none absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-brand-ink/80 text-white text-[11px] font-semibold tabular-nums">
                   {activePhotoIndex + 1} / {photos.length}
@@ -228,21 +233,21 @@ export function ProductDetailPage({ productId }: { productId: string }) {
             )}
 
             {/* Compact Full View & Close-Up Modal Triggers */}
-            <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5">
+            <div className="absolute bottom-2 right-2 sm:bottom-2.5 sm:right-2.5 flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => openGallery('full', activePhotoIndex)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-surface/95 border border-brand-border hover:border-brand-green text-[11px] font-semibold text-brand-ink shadow-sm cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-brand-surface/95 border border-brand-border hover:border-brand-green text-xs sm:text-[11px] font-semibold text-brand-ink shadow-sm cursor-pointer transition-colors"
               >
-                <Maximize2 className="w-3 h-3 text-brand-green" />
+                <Maximize2 className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-brand-green" aria-hidden="true" />
                 <span>Full view</span>
               </button>
               <button
                 type="button"
                 onClick={() => openGallery('closeup', activePhotoIndex)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-surface/95 border border-brand-border hover:border-brand-green text-[11px] font-semibold text-brand-ink shadow-sm cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-brand-surface/95 border border-brand-border hover:border-brand-green text-xs sm:text-[11px] font-semibold text-brand-ink shadow-sm cursor-pointer transition-colors"
               >
-                <ZoomIn className="w-3 h-3 text-brand-green" />
+                <ZoomIn className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-brand-green" aria-hidden="true" />
                 <span>Close-up</span>
               </button>
             </div>
@@ -315,36 +320,42 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           </div>
 
           {/* Key Specs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-brand-border text-sm">
-            <div>
-              <p className="text-xs text-brand-muted">Size</p>
-              <p className="font-semibold text-brand-ink mt-0.5">{product.size}</p>
+          <div className="space-y-2 py-3 border-y border-brand-border">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+              <div>
+                <p className="text-xs text-brand-muted">Size</p>
+                <p className="font-semibold text-brand-ink mt-0.5">{product.size}</p>
+              </div>
+              <div>
+                <p className="text-xs text-brand-muted">Condition</p>
+                <p className="font-semibold text-brand-ink mt-0.5 truncate">{product.condition}</p>
+              </div>
+              <div>
+                <p className="text-xs text-brand-muted">Colour</p>
+                <p className="font-semibold text-brand-ink mt-0.5 inline-flex items-center gap-1.5 max-w-full">
+                  <span
+                    className="w-3.5 h-3.5 rounded-[3px] border border-black/15 shrink-0 inline-block"
+                    style={{ backgroundColor: product.garmentArt.primaryColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{getSwatchLabel(product.garmentArt.primaryColor)}</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-brand-muted">Availability</p>
+                <p
+                  className={`font-semibold mt-0.5 tabular-nums ${
+                    isSoldOut || reservedForOther ? 'text-brand-orange' : 'text-brand-green'
+                  }`}
+                >
+                  {isSoldOut ? 'Sold out' : reservedForOther ? 'Reserved' : `${product.stock} in stock`}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs text-brand-muted">Condition</p>
-              <p className="font-semibold text-brand-ink mt-0.5 truncate">{product.condition}</p>
-            </div>
-            <div>
-              <p className="text-xs text-brand-muted">Colour</p>
-              <p className="font-semibold text-brand-ink mt-0.5 inline-flex items-center gap-1.5 max-w-full">
-                <span
-                  className="w-3.5 h-3.5 rounded-[3px] border border-black/15 shrink-0 inline-block"
-                  style={{ backgroundColor: product.garmentArt.primaryColor }}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{getSwatchLabel(product.garmentArt.primaryColor)}</span>
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-brand-muted">Availability</p>
-              <p
-                className={`font-semibold mt-0.5 tabular-nums ${
-                  isSoldOut || reservedForOther ? 'text-brand-orange' : 'text-brand-green'
-                }`}
-              >
-                {isSoldOut ? 'Sold out' : reservedForOther ? 'Reserved' : `${product.stock} in stock`}
-              </p>
-            </div>
+            <p className="text-xs text-brand-muted">
+              <strong className="text-brand-ink">{product.condition}:</strong>{' '}
+              {CONDITION_DESCRIPTIONS[product.condition]}
+            </p>
           </div>
 
           {/* Live Negotiation Callout (if buyer has an active offer on this item) */}
@@ -392,16 +403,16 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                     type="button"
                     onClick={() => setSelectedQty((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className="w-9 h-9 font-semibold text-brand-ink hover:bg-brand-stone cursor-pointer"
+                    className="w-11 h-11 sm:w-9 sm:h-9 font-semibold text-brand-ink hover:bg-brand-stone cursor-pointer"
                   >
                     −
                   </button>
-                  <span className="w-9 text-center text-sm font-semibold tabular-nums">{selectedQty}</span>
+                  <span className="w-10 text-center text-sm font-semibold tabular-nums">{selectedQty}</span>
                   <button
                     type="button"
                     onClick={() => setSelectedQty((q) => Math.min(remainingAddable || 1, q + 1))}
                     aria-label="Increase quantity"
-                    className="w-9 h-9 font-semibold text-brand-ink hover:bg-brand-stone cursor-pointer"
+                    className="w-11 h-11 sm:w-9 sm:h-9 font-semibold text-brand-ink hover:bg-brand-stone cursor-pointer"
                   >
                     +
                   </button>
@@ -414,9 +425,9 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                 type="button"
                 disabled={isSoldOut || reservedForOther || remainingAddable === 0}
                 onClick={() => addToCart(product.id, selectedQty)}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark disabled:bg-brand-border disabled:text-brand-muted text-white text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-brand-green hover:bg-brand-green-dark disabled:bg-brand-border disabled:text-brand-muted text-white text-sm font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
-                <ShoppingBag className="w-4 h-4" />
+                <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                 {isSoldOut
                   ? 'Sold out'
                   : reservedForOther
@@ -432,22 +443,23 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                 <button
                   type="button"
                   onClick={() => openOfferModal(product.id)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-brand-green bg-brand-surface hover:bg-brand-green-soft text-brand-green text-sm font-bold transition-colors cursor-pointer"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-brand-green bg-brand-surface hover:bg-brand-green-soft text-brand-green text-sm font-bold transition-colors cursor-pointer"
                 >
-                  <Handshake className="w-4 h-4" />
+                  <Handshake className="w-4 h-4" aria-hidden="true" />
                   Make an Offer
                 </button>
               ) : (
                 <button
                   type="button"
+                  aria-pressed={saved}
                   onClick={() => toggleWishlist(product.id)}
-                  className={`inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border text-sm font-semibold transition-colors cursor-pointer ${
                     saved
                       ? 'border-brand-orange bg-brand-orange/10 text-brand-orange'
                       : 'border-brand-border bg-brand-surface text-brand-ink hover:border-brand-ink/40'
                   }`}
                 >
-                  <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+                  <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
                   {saved ? 'Saved to wishlist' : 'Save to wishlist'}
                 </button>
               )}
@@ -456,14 +468,15 @@ export function ProductDetailPage({ productId }: { productId: string }) {
             {product.negotiable && !isSoldOut && !reservedForOther && !hasAgreedOffer && (
               <button
                 type="button"
+                aria-pressed={saved}
                 onClick={() => toggleWishlist(product.id)}
-                className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                   saved
                     ? 'border-brand-orange bg-brand-orange/10 text-brand-orange'
                     : 'border-brand-border bg-brand-cream text-brand-ink hover:border-brand-ink/40'
                 }`}
               >
-                <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+                <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
                 {saved ? 'Saved in wishlist' : 'Save to wishlist'}
               </button>
             )}
@@ -482,9 +495,15 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           </div>
 
           {/* Description */}
-          <div className="space-y-1.5 pt-2">
+          <div className="space-y-2 pt-2">
             <h2 className="font-display font-semibold text-sm text-brand-ink">Item description</h2>
             <p className="text-sm text-brand-muted leading-relaxed">{product.description}</p>
+            {product.defects && (
+              <div className="rounded-lg bg-brand-cream border border-brand-border p-3 text-xs">
+                <p className="font-semibold text-brand-ink">Known defects / wear notes</p>
+                <p className="text-brand-muted mt-0.5">{product.defects}</p>
+              </div>
+            )}
             {product.garmentArt.fabricNote && (
               <p className="text-xs text-brand-muted pt-1">Material: {product.garmentArt.fabricNote}</p>
             )}
@@ -499,6 +518,41 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                 <p className="text-brand-muted mt-0.5">
                   Item is in <strong className="text-brand-ink">{product.location}</strong>. Illustrative rider delivery is GH₵ 25 (free over GH₵ 350).
                 </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Meetup & Payment Safety Tip */}
+          <div className="rounded-lg bg-brand-green-soft/45 border border-brand-green/25 p-3.5 text-xs space-y-1.5">
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-brand-green mt-0.5 shrink-0" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-semibold text-brand-ink">Peer-to-peer safety tip</p>
+                <p className="text-brand-muted leading-relaxed">
+                  Meet in well-lit public places for pickup, inspect the garment before paying, and never share Mobile Money PINs or OTPs.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                  <Link to="/buyer-policy" className="font-semibold text-brand-green hover:underline">
+                    Buyer Policy
+                  </Link>
+                  <Link to="/dispute-resolution" className="font-semibold text-brand-green hover:underline">
+                    Dispute Resolution
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setReportTarget({
+                        type: 'listing',
+                        id: product.id,
+                        label: product.title,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 font-semibold text-brand-danger hover:underline cursor-pointer"
+                  >
+                    <Flag className="w-3 h-3" aria-hidden="true" />
+                    Report listing
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -539,22 +593,22 @@ export function ProductDetailPage({ productId }: { productId: string }) {
                   {(product.isUserListing || product.sellerId === DEMO_SELLER_ID) && (
                     <Link
                       to={`/seller/edit/${product.id}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:border-brand-green whitespace-nowrap"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:border-brand-green whitespace-nowrap"
                     >
-                      <Pencil className="w-3 h-3 text-brand-green" />
+                      <Pencil className="w-3 h-3 text-brand-green" aria-hidden="true" />
                       Edit
                     </Link>
                   )}
                   <Link
                     to={`/messages?seller=${encodeURIComponent(seller.id)}&product=${encodeURIComponent(product.id)}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-green-soft text-brand-green-dark hover:bg-brand-green hover:text-white text-xs font-semibold transition-colors whitespace-nowrap"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-green-soft text-brand-green-dark hover:bg-brand-green hover:text-white text-xs font-semibold transition-colors whitespace-nowrap"
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
+                    <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                     Message
                   </Link>
                   <Link
                     to={`/seller-profile/${seller.id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:border-brand-green whitespace-nowrap"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:border-brand-green whitespace-nowrap"
                   >
                     View shop
                   </Link>
@@ -563,13 +617,14 @@ export function ProductDetailPage({ productId }: { productId: string }) {
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-brand-muted">
                 <span className="tabular-nums">
-                  {(sellerRatingSummary?.average ?? seller.rating).toFixed(1)} ★
-                  {sellerRatingSummary && sellerRatingSummary.count > 0
-                    ? ` (${sellerRatingSummary.count} ${sellerRatingSummary.count === 1 ? 'review' : 'reviews'})`
-                    : ' rating'}
+                  {sellerRatingSummary && sellerRatingSummary.average !== null
+                    ? `${sellerRatingSummary.average.toFixed(1)} ★ (${sellerRatingSummary.count} ${
+                        sellerRatingSummary.count === 1 ? 'review' : 'reviews'
+                      })`
+                    : 'No buyer reviews yet'}
                 </span>
-                <span className="tabular-nums">{seller.completedSales} sales</span>
-                <span>{seller.responseTime}</span>
+                <span>Joined {seller.joinedYear}</span>
+                <span>{seller.location}</span>
               </div>
             </div>
           )}
@@ -584,9 +639,11 @@ export function ProductDetailPage({ productId }: { productId: string }) {
               Buyer Reviews &amp; Fit Comments
             </h2>
             <p className="text-xs text-brand-muted mt-0.5">
-              {seller && sellerRatingSummary && sellerRatingSummary.count > 0
-                ? `${sellerRatingSummary.average.toFixed(1)} ★ average across ${sellerRatingSummary.count} verified ${sellerRatingSummary.count === 1 ? 'delivery' : 'deliveries'} for ${seller.shopName}`
-                : 'Verified buyer feedback unlocks after an order is delivered.'}
+              {seller && sellerRatingSummary && sellerRatingSummary.average !== null
+                ? `${sellerRatingSummary.average.toFixed(1)} ★ average across ${sellerRatingSummary.count} local ${
+                    sellerRatingSummary.count === 1 ? 'review' : 'reviews'
+                  } for ${seller.shopName}`
+                : 'Reviews unlock on delivered demo orders in your browser.'}
             </p>
           </div>
 
@@ -733,6 +790,8 @@ export function ProductDetailPage({ productId }: { productId: string }) {
           existingReview={myDeliveredReview}
         />
       )}
+
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 }

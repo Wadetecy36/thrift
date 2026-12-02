@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Star, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMarketplace } from '../context/MarketplaceContext';
@@ -38,6 +38,9 @@ export function ReviewModal({
   const [fitFeedback, setFitFeedback] = useState<FitFeedback | undefined>('True to size');
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -50,11 +53,41 @@ export function ReviewModal({
 
   useEffect(() => {
     if (!open) return;
+    prevFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 20);
+
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = prevOverflow;
+      prevFocusRef.current?.focus();
+    };
   }, [open, onClose]);
 
   const activeStars = hoveredRating ?? rating;
@@ -98,15 +131,16 @@ export function ReviewModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4"
         >
           <motion.div
+            ref={dialogRef}
             initial={{ opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-brand-surface border border-brand-border shadow-xl overflow-hidden"
+            className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl bg-brand-surface border border-brand-border shadow-xl overflow-hidden max-h-[92vh] overflow-y-auto"
           >
             <div className="px-5 py-4 border-b border-brand-border flex items-center justify-between gap-3">
               <div>
@@ -114,20 +148,21 @@ export function ReviewModal({
                   {existingReview ? 'Edit your review' : 'Leave a review'}
                 </h2>
                 <p className="text-xs text-brand-muted">
-                  Order {orderReference} · Verified delivery
+                  Order {orderReference} · Delivered demo order
                 </p>
               </div>
               <button
+                ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close review modal"
-                className="p-2 rounded-lg text-brand-muted hover:text-brand-ink hover:bg-brand-cream cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-brand-muted hover:text-brand-ink hover:bg-brand-cream cursor-pointer transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-5 space-y-5">
+            <form onSubmit={handleSubmit} className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-5">
               {/* Item Context */}
               <div className="flex items-center gap-3 p-3 rounded-xl bg-brand-cream border border-brand-border">
                 <div className="w-16 aspect-[4/3] rounded-lg overflow-hidden bg-brand-stone shrink-0">
@@ -156,7 +191,7 @@ export function ReviewModal({
                     {RATING_LABELS[activeStars]}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Star rating">
+                <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
                   {[1, 2, 3, 4, 5].map((value) => {
                     const filled = value <= activeStars;
                     return (
@@ -169,7 +204,7 @@ export function ReviewModal({
                         onMouseEnter={() => setHoveredRating(value)}
                         onMouseLeave={() => setHoveredRating(null)}
                         onClick={() => setRating(value)}
-                        className="p-1.5 rounded-lg hover:bg-brand-cream transition-transform hover:scale-105 cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-brand-cream transition-transform hover:scale-105 cursor-pointer"
                       >
                         <Star
                           className={`w-7 h-7 transition-colors ${
@@ -196,8 +231,9 @@ export function ReviewModal({
                       <button
                         key={option}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setFitFeedback(active ? undefined : option)}
-                        className={`py-2 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-[44px] py-2 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                           active
                             ? 'border-brand-green bg-brand-green-soft text-brand-green-dark'
                             : 'border-brand-border bg-brand-cream text-brand-ink hover:border-brand-ink/30'
@@ -223,23 +259,28 @@ export function ReviewModal({
                     setComment(e.target.value);
                     if (error) setError('');
                   }}
+                  aria-invalid={Boolean(error)}
                   placeholder="Share how the fabric, condition, sizing, and delivery or meetup experience went..."
-                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink placeholder:text-brand-muted focus:outline-none focus:border-brand-green"
+                  className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink placeholder:text-brand-muted focus:outline-none focus:border-brand-green"
                 />
-                {error && <p className="text-xs text-[#C63D2F]">{error}</p>}
+                {error && (
+                  <p role="alert" className="text-xs text-brand-danger">
+                    {error}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:bg-brand-cream cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:bg-brand-cream cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer transition-colors"
+                  className="min-h-[44px] px-5 py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer transition-colors"
                 >
                   {existingReview ? 'Save changes' : 'Post review'}
                 </button>

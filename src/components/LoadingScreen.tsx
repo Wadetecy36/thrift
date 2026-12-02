@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { BrandLogo } from './BrandLogo';
 
 interface LoadingScreenProps {
@@ -10,19 +11,32 @@ interface LoadingScreenProps {
 }
 
 export function LoadingScreen({ visible, onComplete, videoSrc }: LoadingScreenProps) {
+  const { preferences } = useAccessibility();
+
   useEffect(() => {
     if (!visible) return;
     const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = prefersReduced ? 450 : 3200;
+      preferences.reduceMotion ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const duration = prefersReduced ? 350 : 3200;
 
     const timer = window.setTimeout(() => {
       onComplete();
     }, duration);
 
-    return () => window.clearTimeout(timer);
-  }, [visible, onComplete]);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onComplete();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [visible, onComplete, preferences.reduceMotion]);
 
   return (
     <AnimatePresence>
@@ -59,7 +73,7 @@ export function LoadingScreen({ visible, onComplete, videoSrc }: LoadingScreenPr
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="text-xs sm:text-sm font-medium text-white/80 tracking-wide"
+                className="text-xs sm:text-sm font-medium text-white/85 tracking-wide"
               >
                 Ghana’s peer-to-peer thrift marketplace
               </motion.p>
@@ -79,10 +93,10 @@ export function LoadingScreen({ visible, onComplete, videoSrc }: LoadingScreenPr
                 type="button"
                 onClick={onComplete}
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 0.85 }}
+                animate={{ opacity: 0.9 }}
                 transition={{ delay: 0.4 }}
                 whileHover={{ opacity: 1 }}
-                className="text-xs font-semibold text-white/75 hover:text-brand-yellow transition-colors cursor-pointer pt-1"
+                className="min-h-[44px] px-4 rounded-lg text-sm font-semibold text-white/90 hover:text-brand-yellow transition-colors cursor-pointer inline-flex items-center justify-center"
               >
                 Enter marketplace →
               </motion.button>

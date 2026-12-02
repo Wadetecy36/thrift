@@ -30,7 +30,7 @@ export function OrderConfirmationPage({ reference }: { reference: string }) {
           <div>
             <p className="text-xs font-semibold text-brand-green">Demo Order Confirmed</p>
             <h1 className="font-display font-bold text-2xl sm:text-3xl text-brand-ink mt-0.5">
-              Thank you, {order.customerName}!
+              Thank you, {order.customerName}
             </h1>
             <p className="text-sm text-brand-muted mt-1">
               Reference <span className="font-mono font-semibold text-brand-ink">{order.reference}</span> has been saved locally.

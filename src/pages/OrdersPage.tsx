@@ -95,7 +95,7 @@ export function OrdersPage() {
 
       {/* Filter Tabs + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1.5 bg-brand-surface border border-brand-border rounded-xl p-1 self-start">
+        <div className="inline-flex flex-wrap items-center gap-1.5 bg-brand-surface border border-brand-border rounded-xl p-1 self-start">
           {(
             [
               { id: 'all', label: 'All orders', count: counts.all },
@@ -106,8 +106,9 @@ export function OrdersPage() {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={filter === tab.id}
               onClick={() => setFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                 filter === tab.id
                   ? 'bg-brand-green text-white'
                   : 'text-brand-ink hover:text-brand-green'
@@ -126,14 +127,14 @@ export function OrdersPage() {
         </div>
 
         <div className="relative sm:w-64">
-          <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-brand-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search reference or item..."
             aria-label="Search orders"
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-brand-border bg-brand-surface text-xs text-brand-ink placeholder:text-brand-muted focus:outline-none focus:border-brand-green"
+            className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2 rounded-lg border border-brand-border bg-brand-surface text-base sm:text-xs text-brand-ink placeholder:text-brand-muted focus:outline-none focus:border-brand-green"
           />
         </div>
       </div>
@@ -168,7 +169,7 @@ export function OrdersPage() {
               setFilter('all');
               setSearchTerm('');
             }}
-            className="mt-1 px-4 py-2 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
+            className="mt-1 min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg border border-brand-border text-xs font-semibold text-brand-ink hover:border-brand-green cursor-pointer"
           >
             Show all orders
           </button>
@@ -338,7 +339,7 @@ export function OrdersPage() {
                                     onClick={() =>
                                       setReviewTarget({ orderReference: order.reference, item })
                                     }
-                                    className="text-xs font-semibold text-brand-green hover:underline cursor-pointer shrink-0"
+                                    className="min-h-[44px] sm:min-h-0 inline-flex items-center px-2 sm:px-0 text-xs font-semibold text-brand-green hover:underline cursor-pointer shrink-0"
                                   >
                                     Edit review
                                   </button>
@@ -353,9 +354,9 @@ export function OrdersPage() {
                                     onClick={() =>
                                       setReviewTarget({ orderReference: order.reference, item })
                                     }
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
+                                    className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-xs font-semibold cursor-pointer transition-colors shrink-0"
                                   >
-                                    <Star className="w-3.5 h-3.5 fill-brand-yellow text-brand-yellow" />
+                                    <Star className="w-3.5 h-3.5 fill-brand-yellow text-brand-yellow" aria-hidden="true" />
                                     Leave a review
                                   </button>
                                 </>
@@ -386,16 +387,16 @@ export function OrdersPage() {
                         <button
                           type="button"
                           onClick={() => advanceOrderStatus(order.reference)}
-                          className="px-3 py-1.5 rounded-lg border border-brand-green bg-brand-green-soft/60 hover:bg-brand-green-soft text-brand-green-dark font-semibold cursor-pointer transition-colors"
+                          className="min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg border border-brand-green bg-brand-green-soft/60 hover:bg-brand-green-soft text-brand-green-dark font-semibold cursor-pointer transition-colors"
                         >
                           {nextActionLabel}
                         </button>
                       )}
                       <Link
                         to={`/order-confirmation/${encodeURIComponent(order.reference)}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-border bg-brand-cream hover:border-brand-green font-semibold text-brand-ink transition-colors"
+                        className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg border border-brand-border bg-brand-cream hover:border-brand-green font-semibold text-brand-ink transition-colors"
                       >
-                        <Receipt className="w-3.5 h-3.5 text-brand-green" />
+                        <Receipt className="w-3.5 h-3.5 text-brand-green" aria-hidden="true" />
                         View receipt
                       </Link>
                     </div>

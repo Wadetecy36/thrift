@@ -21,7 +21,7 @@ export function AboutPage() {
           <ShieldCheck className="w-6 h-6 text-brand-green" />
           <h2 className="font-display font-bold text-lg text-brand-ink">Practical shopping habits</h2>
           <p className="text-sm text-brand-muted leading-relaxed">
-            Every listing highlights exact size, clear condition grades (from New with tags to Vintage worn), and the seller’s location so you know what you are getting before ordering or meeting up.
+            Every listing highlights exact size, clear condition grades (New, Slightly used, and Used), optional known-defect notes, and the seller’s location so you know what you are getting before ordering or meeting up.
           </p>
         </div>
 
@@ -83,6 +83,17 @@ export function ContactPage() {
           <p className="font-semibold text-brand-ink">Support hours (Ghana Time)</p>
           <p className="text-xs text-brand-muted">Monday – Saturday · 8:30 AM – 6:00 PM GMT</p>
           <p className="text-xs text-brand-muted">Osu Oxford Street &amp; Adum Kumasi Pickup Desks (Illustrative)</p>
+          <div className="pt-2 flex flex-wrap gap-3 text-xs font-semibold">
+            <Link to="/help" className="text-brand-green hover:underline">
+              Help Centre
+            </Link>
+            <Link to="/dispute-resolution" className="text-brand-green hover:underline">
+              Dispute Resolution
+            </Link>
+            <Link to="/privacy" className="text-brand-green hover:underline">
+              Privacy Policy
+            </Link>
+          </div>
         </div>
 
         <div className="bg-brand-stone border border-brand-border rounded-xl p-4 space-y-2">
@@ -91,9 +102,9 @@ export function ContactPage() {
           <button
             type="button"
             onClick={resetDemoData}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-surface border border-brand-border text-xs font-semibold text-brand-ink hover:bg-brand-cream cursor-pointer"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-surface border border-brand-border text-xs font-semibold text-brand-ink hover:bg-brand-cream cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             Reset Demo Data
           </button>
         </div>
@@ -131,7 +142,7 @@ export function ContactPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Kojo Mensah"
-                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
               />
             </div>
             <div>
@@ -144,7 +155,7 @@ export function ContactPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
               />
             </div>
             <div>
@@ -157,13 +168,17 @@ export function ContactPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="How can we help?"
-                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-sm text-brand-ink"
+                className="w-full rounded-lg border border-brand-border bg-brand-cream px-3 py-2.5 text-base sm:text-sm text-brand-ink"
               />
             </div>
-            {error && <p className="text-xs text-[#C63D2F]">{error}</p>}
+            {error && (
+              <p role="alert" className="text-xs font-medium text-brand-danger">
+                {error}
+              </p>
+            )}
             <button
               type="submit"
-              className="w-full py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 rounded-lg bg-brand-green hover:bg-brand-green-dark text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               Submit message
             </button>

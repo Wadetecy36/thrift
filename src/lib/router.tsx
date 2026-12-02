@@ -70,12 +70,14 @@ export function Link({
   children,
   onClick,
   ariaLabel,
+  ariaCurrent,
 }: {
   to: string;
   className?: string;
   children: React.ReactNode;
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   ariaLabel?: string;
+  ariaCurrent?: React.AriaAttributes['aria-current'];
 }) {
   const { navigate } = useRouter();
   const href = `#${to.startsWith('/') ? to : `/${to}`}`;
@@ -88,7 +90,13 @@ export function Link({
   };
 
   return (
-    <a href={href} onClick={handleClick} className={className} aria-label={ariaLabel}>
+    <a
+      href={href}
+      onClick={handleClick}
+      className={className}
+      aria-label={ariaLabel}
+      aria-current={ariaCurrent}
+    >
       {children}
     </a>
   );
